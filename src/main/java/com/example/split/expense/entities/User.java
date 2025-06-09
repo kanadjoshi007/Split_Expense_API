@@ -57,8 +57,10 @@ public class User {
     private Set<Group> groups = new HashSet();
 
     @CreationTimestamp
+    @Column(updatable = false, name = "created_at")
     private LocalDateTime createdAt;
 
     @UpdateTimestamp
+    @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 }

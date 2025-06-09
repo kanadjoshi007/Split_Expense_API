@@ -32,8 +32,10 @@ public class Settlement {
     private BigDecimal amount;
 
     @CreationTimestamp
+    @Column(updatable = false, name = "created_at")
     private LocalDateTime createdAt;
 
     @UpdateTimestamp
+    @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 }
