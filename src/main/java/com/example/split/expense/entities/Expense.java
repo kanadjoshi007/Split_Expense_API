@@ -1,0 +1,48 @@
+package com.example.split.expense.entities;
+
+import com.example.split.expense.enums.ExpenseType;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name="expense")
+@Data
+@NoArgsConstructor
+public class Expense {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank(message = "Description cannot be blank")
+    private String description;
+
+    @Enumerated(EnumType.STRING)
+    private ExpenseType type;
+
+    @Positive(message = "Amount must be positive")
+    @NotNull(message = "Amount cannot be null")
+    private Long amount;
+
+    @NotNull
+    @OneToOne(fetch = FetchType.LAZY)
+    private User expenseOwner;
+
+    @NotNull
+    @ManyToOne(fetch = FetchType.LAZY)
+    private Group group;
+
+    @CreationTimestamp
+    private LocalDateTime createdAt;
+
+    @UpdateTimestamp
+    private LocalDateTime updatedAt;
+
+}
