@@ -1,8 +1,12 @@
 package com.example.split.expense.entities;
 
 import com.example.split.expense.enums.Role;
+import com.example.split.expense.views.Views;
+import com.fasterxml.jackson.annotation.JsonView;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
@@ -11,6 +15,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.HashSet;
@@ -20,9 +25,12 @@ import java.util.Set;
 @Entity
 @Table(name = "user")
 @Data
+@Builder
 @NoArgsConstructor
+@AllArgsConstructor
 public class User implements UserDetails {
 
+    @JsonView(Views.WithUserIds.class)
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -56,10 +64,17 @@ public class User implements UserDetails {
 
     @NotNull(message = "Role cannot be null")
     @Enumerated(EnumType.STRING)
-    private Role role;
+    @Builder.Default
+    private Role role = Role.ROLE_FRIEND;
 
     @ManyToMany(mappedBy = "users")
     private Set<Group> groups = new HashSet();
+
+    @Column(name = "reset_password_token")
+    private String resetPasswordToken;
+
+    @Column(name = "reset_password_expiry")
+    private Instant resetPasswordExpiry;
 
     @CreationTimestamp
     @Column(updatable = false, name = "created_at")
@@ -68,9 +83,6 @@ public class User implements UserDetails {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
-
-    @Column(name = "reset_password_token")
-    private String resetPasswordToken;
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
