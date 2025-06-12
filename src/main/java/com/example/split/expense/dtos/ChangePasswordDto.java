@@ -8,9 +8,10 @@ import lombok.Data;
 @Data
 public class ChangePasswordDto {
 
+    @NotBlank(message = "Old Password cannot be blank")
     private String currentPassword;
 
-    @NotBlank(message = "Password cannot be blank")
+    @NotBlank(message = "New Password cannot be blank")
     @Size(min = 8, message = "Password must be ≥ 8 characters")
     @Pattern(
             regexp = "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=!])(?=\\S+$).{8,}$",

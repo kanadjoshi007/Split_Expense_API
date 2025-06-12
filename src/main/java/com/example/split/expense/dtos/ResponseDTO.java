@@ -3,6 +3,7 @@ package com.example.split.expense.dtos;
 import com.example.split.expense.enums.OperationStatus;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.springframework.http.HttpStatus;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -18,6 +19,28 @@ public class ResponseDTO<T> {
     public static <T> ResponseDTOBuilder<T> builder() {
 
         return new ResponseDTOBuilder<T>();
+    }
+
+    public static <T> ResponseDTO<T> success(String message) {
+        return ResponseDTO.<T>builder()
+//                .status(status)
+                .message(message)
+                .build();
+    }
+
+    public static <T> ResponseDTO<T> success(String message, String dataKey, T dataValue) {
+        return ResponseDTO.<T>builder()
+                .status(OperationStatus.SUCCESS)
+                .message(message)
+                .data(dataKey, dataValue)
+                .build();
+    }
+
+    public static <T> ResponseDTO<T> error(String message) {
+        return ResponseDTO.<T>builder()
+                .status(OperationStatus.FAILURE)
+                .message(message)
+                .build();
     }
 
     public static class ResponseDTOBuilder<T> {

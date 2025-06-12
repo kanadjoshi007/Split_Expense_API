@@ -8,9 +8,6 @@ import lombok.Data;
 @Data
 public class ResetPasswordDto {
 
-    @NotBlank(message = "Reset Password Token cannot be blank")
-    private String resetPasswordToken;
-
     @NotBlank(message = "Password cannot be blank")
     @Size(min = 8, message = "Password must be ≥ 8 characters")
     @Pattern(
