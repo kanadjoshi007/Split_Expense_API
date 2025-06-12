@@ -3,35 +3,34 @@ package com.example.split.expense.controllers;
 import com.example.split.expense.dtos.GroupRequestDto;
 import com.example.split.expense.dtos.ResponseDTO;
 import com.example.split.expense.entities.Group;
+import com.example.split.expense.entities.User;
 import com.example.split.expense.enums.OperationStatus;
 import com.example.split.expense.services.GroupService;
 import com.example.split.expense.views.Views;
 import com.fasterxml.jackson.annotation.JsonView;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/group")
 public class GroupController {
 
-    private GroupService groupService;
+    private final GroupService groupService;
 
     @PostMapping("/add")
     public ResponseDTO addGroup(@Valid @RequestBody GroupRequestDto groupRequestDto){
 
         groupService.createGroup(groupRequestDto);
-        return ResponseDTO.success("Grouop created successfully");
-    }
-
-    @GetMapping()
-    public ResponseEntity<?> getAllGroup(){
-
-        return ResponseEntity.noContent().build();
+        return ResponseDTO.success("Group created successfully");
     }
 
     @GetMapping("/{id}")
@@ -52,6 +51,14 @@ public class GroupController {
     @PatchMapping("/{id}")
     public ResponseDTO<?> changeSettledStatus(@PathVariable Long id, boolean isSettled){
         groupService.changeSettledStatus(id,isSettled);
+        return ResponseDTO.success("Settle status changed successfully !");
+    }
+
+    @GetMapping("/all")
+    public ResponseDTO<?> getAllGroup(@AuthenticationPrincipal User user){
+
+        Set<Group> groups = groupService.getAllGroups(user);
+        return ResponseDTO.success("Groups are fetched successfully !","Groups",groups);
     }
 
     @DeleteMapping("/{id}")

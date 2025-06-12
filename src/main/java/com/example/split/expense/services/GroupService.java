@@ -3,15 +3,16 @@ package com.example.split.expense.services;
 import com.example.split.expense.dtos.GroupRequestDto;
 import com.example.split.expense.entities.Group;
 import com.example.split.expense.entities.User;
+import com.example.split.expense.enums.Role;
 import com.example.split.expense.repositories.GroupRepository;
 import com.example.split.expense.repositories.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
-import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -48,26 +49,26 @@ public class GroupService {
         group.setSetteled(groupRequestDto.isSetteled());
 
         Set<Long> newMemberIds = groupRequestDto.getUserIds();
-        Set<User> removeElement = new HashSet<>();
-        Set<Long> addElement = new HashSet<>();
+        Set<User> removeUser = new HashSet<>();
+        Set<Long> addElementId = new HashSet<>();
 
         oldMemberIds.forEach(oldMemberId -> {
             if (!newMemberIds.contains(oldMemberId)) {
                 newMemberIds.remove(oldMemberId);
-                removeElement.add(group.getUsers().stream().filter(oldMember-> oldMember.getId().equals(oldMemberId)).findFirst());
+                Optional<User> users = group.getUsers().stream().filter(oldMember-> oldMember.getId().equals(oldMemberId)).findFirst();
+                removeUser.add(users.orElseThrow(()->new EntityNotFoundException("User not found ! in remove old user operation at updateGroup")));
             }
         });
 
-        /*
-            old : 1 , 2 , 3
-            new : 2 , 3 , 4
+        group.getUsers().removeAll(removeUser);
 
-            filter(oldmember-> !newmember.contains(oldmember))
+        newMemberIds.forEach(newMemberId -> {
+            if (!group.getUsers().stream().map(User::getId).collect(Collectors.toSet()).contains(newMemberId)) {
+                addElementId.add(newMemberId);
+            }
+        });
 
-         */
-
-        group.setUsers(Set.copyOf(userRepository.findAllById(newMembers)));
-
+        group.getUsers().addAll(userRepository.findAllById(addElementId));
         groupRepository.save(group);
     }
 
@@ -76,6 +77,17 @@ public class GroupService {
         Group group = groupRepository.findById(groupId).orElseThrow(() -> new EntityNotFoundException("Group not found ! at changeSettledStatus method"));
         group.setSetteled(isSettled);
         groupRepository.save(group);
+    }
+
+    public Set<Group> getAllGroups(User user) {
+
+        if(user.getAuthorities().contains(Role.ROLE_ADMIN)){
+            return groupRepository.findAll().stream().collect(Collectors.toSet());
+        }
+        else {
+            Set<Group> groups = groupRepository.findAllByUserEmail(user.getEmail());
+            return groups;
+        }
     }
 
     @Transactional

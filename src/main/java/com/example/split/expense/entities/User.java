@@ -59,7 +59,6 @@ public class User implements UserDetails {
 
     @NotNull(message = "Balance cannot be null")
     @DecimalMin(value = "0.0", message = "Balance cannot be negative")
-    @Column(precision = 19, scale = 4)
     private BigDecimal currentBalance;
 
     @NotNull(message = "Role cannot be null")

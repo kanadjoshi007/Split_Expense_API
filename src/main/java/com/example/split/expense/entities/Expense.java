@@ -9,6 +9,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 
 @Entity
@@ -29,7 +32,7 @@ public class Expense {
 
     @Positive(message = "Amount must be positive")
     @NotNull(message = "Amount cannot be null")
-    private Long amount;
+    private BigDecimal amount;
 
     @NotNull
     @OneToOne(fetch = FetchType.LAZY)
@@ -46,5 +49,4 @@ public class Expense {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
-
 }

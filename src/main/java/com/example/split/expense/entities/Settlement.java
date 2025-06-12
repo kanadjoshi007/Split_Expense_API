@@ -1,6 +1,8 @@
 package com.example.split.expense.entities;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
@@ -22,13 +24,14 @@ public class Settlement {
     @ManyToOne(fetch = FetchType.LAZY)
     private Expense expense;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     private User fromUser;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     private User toUser;
 
-    @Column(precision = 19, scale = 4)
+    @Positive(message = "Amount must be positive")
+    @NotNull(message = "Amount cannot be null")
     private BigDecimal amount;
 
     @CreationTimestamp
@@ -38,4 +41,11 @@ public class Settlement {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    public Settlement(Expense expense,User fromUser, User toUser, BigDecimal amount) {
+        this.fromUser = fromUser;
+        this.toUser = toUser;
+        this.amount = amount;
+        this.expense = expense;
+    }
 }
