@@ -4,13 +4,19 @@ import com.example.split.expense.dtos.GroupRequestDto;
 import com.example.split.expense.entities.Group;
 import com.example.split.expense.entities.User;
 import com.example.split.expense.enums.Role;
+import com.example.split.expense.helper.Utils;
 import com.example.split.expense.repositories.GroupRepository;
 import com.example.split.expense.repositories.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -22,6 +28,7 @@ public class GroupService {
 
     private final GroupRepository groupRepository;
     private final UserRepository userRepository;
+    private final FriendService friendService;
 
     @Transactional
     public void createGroup(GroupRequestDto groupRequestDto) {
@@ -79,19 +86,26 @@ public class GroupService {
         groupRepository.save(group);
     }
 
-    public Set<Group> getAllGroups(User user) {
+    public Slice<Group> getAllGroups(Pageable pageable) {
+        User user = friendService.getCurrentUser();
+
+        Collection<Group> groups;
 
         if(user.getAuthorities().contains(Role.ROLE_ADMIN)){
-            return groupRepository.findAll().stream().collect(Collectors.toSet());
+            groups = groupRepository.findAll();
         }
         else {
-            Set<Group> groups = groupRepository.findAllByUserEmail(user.getEmail());
-            return groups;
+            groups = groupRepository.findAllByUserEmail(user.getEmail());
         }
+        return Utils.toSlice(groups,pageable);
     }
 
     @Transactional
     public void deleteGroup(Long groupId) {
+        Group group = groupRepository.findById(groupId).orElseThrow(() -> new EntityNotFoundException("Group not found ! at deleteGroup method"));
+        if (!group.getGroupOwner().getEmail().equals(SecurityContextHolder.getContext().getAuthentication().getPrincipal()) || SecurityContextHolder.getContext().getAuthentication().getAuthorities().contains("group:delete")) {
+            throw new AccessDeniedException("Only group owners can delete groups");
+        }
         groupRepository.deleteById(groupId);
     }
 }

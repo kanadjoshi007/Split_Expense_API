@@ -5,6 +5,7 @@ import com.example.split.expense.entities.Expense;
 import com.example.split.expense.entities.Group;
 import com.example.split.expense.entities.Settlement;
 import com.example.split.expense.entities.User;
+import com.example.split.expense.helper.Utils;
 import com.example.split.expense.repositories.ExpenseRepository;
 import com.example.split.expense.repositories.GroupRepository;
 import com.example.split.expense.repositories.SettlementRepository;
@@ -12,10 +13,14 @@ import com.example.split.expense.repositories.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -113,6 +118,9 @@ public class ExpenseService {
 
         BigDecimal averageAmount = expenseRequestDto.getAmount().divide(BigDecimal.valueOf(expenseRequestDto.getExpenseUserIds().size()), 2, RoundingMode.HALF_UP);
 
+        if (expenseRequestDto.getExpenseUserIds().isEmpty()) {
+            throw new IllegalArgumentException("At least one participant required");
+        }
         Set<User> expenseUsers = userRepository.findAllById(expenseRequestDto.getExpenseUserIds());
 
         expenseUsers.stream()
@@ -137,16 +145,18 @@ public class ExpenseService {
         return groupRepository.findById(expenseId).orElseThrow(() -> new EntityNotFoundException("Expense not found ! at getExpense method"));
     }
 
-    public Set<Expense> getAllExpenses(Long groupId) {
+    public Slice<Expense> getAllExpenses(Long groupId, Pageable pageable) {
 
-        Group group = groupRepository.findById(groupId).orElseThrow(() -> new EntityNotFoundException("Group not found ! at getAllExpense."));
         Set<Expense> expenses = expenseRepository.findAllByGroupId(groupId);
-
-        return expenses;
+        return Utils.toSlice(expenses,pageable);
     }
 
     @Transactional
     public void deleteExpense(Long expenseId) {
+        Expense expense = expenseRepository.findById(expenseId).orElseThrow(() -> new EntityNotFoundException("Expense not found ! at deleteExpense."));
+        if (!expense.getExpenseOwner().getEmail().equals(SecurityContextHolder.getContext().getAuthentication().getPrincipal()) || SecurityContextHolder.getContext().getAuthentication().getAuthorities().contains("group:delete")) {
+            throw new AccessDeniedException("Only Expense owners can delete Expense or manual payment.");
+        }
         expenseRepository.deleteById(expenseId);
     }
 }

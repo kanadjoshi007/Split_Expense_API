@@ -3,21 +3,15 @@ package com.example.split.expense.controllers;
 import com.example.split.expense.dtos.GroupRequestDto;
 import com.example.split.expense.dtos.ResponseDTO;
 import com.example.split.expense.entities.Group;
-import com.example.split.expense.entities.User;
-import com.example.split.expense.enums.OperationStatus;
 import com.example.split.expense.services.GroupService;
 import com.example.split.expense.views.Views;
 import com.fasterxml.jackson.annotation.JsonView;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Set;
 
 @RestController
 @RequiredArgsConstructor
@@ -55,10 +49,13 @@ public class GroupController {
     }
 
     @GetMapping("/all")
-    public ResponseDTO<?> getAllGroup(@AuthenticationPrincipal User user){
+    public ResponseDTO<?> getAllGroup(
+            @RequestParam(defaultValue = "0",name = "page") int page,
+            @RequestParam(defaultValue = "10",name = "size") int size
+    ){
 
-        Set<Group> groups = groupService.getAllGroups(user);
-        return ResponseDTO.success("Groups are fetched successfully !","Groups",groups);
+        Pageable pageable = PageRequest.of(page, size, Sort.by("title").ascending());
+        return ResponseDTO.success("Groups are fetched successfully !","Groups",groupService.getAllGroups(pageable));
     }
 
     @DeleteMapping("/{id}")

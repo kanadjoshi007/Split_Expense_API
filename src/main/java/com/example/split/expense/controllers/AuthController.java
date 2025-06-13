@@ -86,11 +86,4 @@ public class AuthController {
         passwordService.changePassword(principal.getName(), changePasswordDto.getNewPassword());
         return ResponseDTO.success("Password changed successfully");
     }
-
-    @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or #id == principal.id")
-    public ResponseDTO<?> deleteUser(@PathVariable("id") @Min(1) Long id) {
-        authService.deleteUser(id);
-        return ResponseDTO.success("User deleted Successfully");
-    }
 }

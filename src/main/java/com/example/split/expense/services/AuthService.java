@@ -54,13 +54,4 @@ public class AuthService {
         );
         return userRepository.findByEmail(loginRequestDto.getEmail()).orElseThrow(() -> new EntityNotFoundException("User not found ! at authenticate method"));
     }
-
-    @Transactional
-    public void deleteUser(Long id) {
-
-        int deleted = userRepository.deleteUserById(id);
-        if (deleted == 0) {
-            throw new EntityNotFoundException("User not found with ID: " + id);
-        }
-    }
 }

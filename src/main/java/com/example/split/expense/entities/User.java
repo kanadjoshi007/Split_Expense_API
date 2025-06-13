@@ -5,13 +5,11 @@ import com.example.split.expense.views.Views;
 import com.fasterxml.jackson.annotation.JsonView;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.math.BigDecimal;
@@ -19,13 +17,13 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "user", indexes = {
-        @Index(name = "idx_user_email", columnList = "email",unique = true),
-        @Index(name = "idx_user_id", columnList = "id",unique = true)
+        @Index(name = "idx_user_email", columnList = "email", unique = true),
+        @Index(name = "idx_user_id", columnList = "id", unique = true)
 })
 @Data
 @Builder
@@ -48,6 +46,7 @@ public class User implements UserDetails {
     @Pattern(regexp = "^[A-Za-z '-]+$", message = "Invalid characters in first name")
     private String lastName;
 
+    @JsonView(Views.WithUserIds.class)
     @Email
     @Column(unique = true)
     private String email;
@@ -69,8 +68,16 @@ public class User implements UserDetails {
     @Builder.Default
     private Role role = Role.ROLE_FRIEND;
 
-    @ManyToMany(mappedBy = "users")
+    @ManyToMany(mappedBy = "users", fetch = FetchType.LAZY)
     private Set<Group> groups = new HashSet();
+
+    @ManyToMany
+    @JoinTable(
+            name = "user_friend",
+            joinColumns = @JoinColumn(name = "user_id"),
+            inverseJoinColumns = @JoinColumn(name = "friend_id")
+    )
+    private Set<User> friends = new HashSet<>();
 
     @Column(name = "reset_password_token")
     private String resetPasswordToken;
@@ -86,9 +93,19 @@ public class User implements UserDetails {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
+    @Transient
+    public User user;
+
+    public User(User user) {
+        this.user = user;
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of();
+        return this.role.getPermissions().stream()
+                .map(SimpleGrantedAuthority::new)
+                .collect(Collectors.toSet());
+
     }
 
     @Override

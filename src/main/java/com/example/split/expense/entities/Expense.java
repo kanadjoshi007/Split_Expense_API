@@ -1,6 +1,8 @@
 package com.example.split.expense.entities;
 
 import com.example.split.expense.enums.ExpenseType;
+import com.example.split.expense.views.ExpenseGroupView;
+import com.fasterxml.jackson.annotation.JsonView;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -41,6 +43,7 @@ public class Expense {
     @OneToOne(fetch = FetchType.LAZY)
     private User expenseOwner;
 
+    @JsonView(ExpenseGroupView.WithGruopDetails.class)
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY)
     private Group group;

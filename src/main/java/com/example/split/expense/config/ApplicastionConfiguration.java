@@ -1,5 +1,6 @@
 package com.example.split.expense.config;
 
+import com.example.split.expense.entities.User;
 import com.example.split.expense.repositories.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.context.annotation.Bean;
@@ -18,8 +19,9 @@ public class ApplicastionConfiguration {
 
     @Bean
     UserDetailsService userDetailsService(){
-        return username -> userRepository.findByEmail(username).
-                orElseThrow(()->new EntityNotFoundException("User not found at userDetailsService of Application Configuration"));
+        return username -> userRepository.findByEmail(username)
+                        .map(user->new AuthUser(user))
+                        .orElseThrow(()->new EntityNotFoundException("User not found at userDetailsService of Application Configuration"));
     }
 
     @Bean

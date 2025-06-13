@@ -1,18 +1,16 @@
 package com.example.split.expense.controllers;
 
 import com.example.split.expense.dtos.ExpenseRequestDto;
-import com.example.split.expense.dtos.GroupRequestDto;
 import com.example.split.expense.dtos.ResponseDTO;
-import com.example.split.expense.entities.Expense;
 import com.example.split.expense.entities.Group;
-import com.example.split.expense.entities.User;
 import com.example.split.expense.services.ExpenseService;
 import com.example.split.expense.views.Views;
 import com.fasterxml.jackson.annotation.JsonView;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
@@ -33,10 +31,13 @@ public class ExpenseController {
     }
 
     @GetMapping("/{groupId}/all")
-    public ResponseDTO<?> getAllExpense(Long groupId){
+    public ResponseDTO<?> getAllExpense(@PathVariable Long groupId,
+                                        @RequestParam(defaultValue = "0") int page,
+                                        @RequestParam(defaultValue = "10") int size
+    ){
 
-        Set<Expense> expenses=  expenseService.getAllExpenses(groupId);
-        return ResponseDTO.success("Expenses fetched successfully","Expenses",expenses);
+        Pageable pageable = PageRequest.of(page, size, Sort.by("title").ascending());
+        return ResponseDTO.success("Expenses fetched successfully","Expenses",expenseService.getAllExpenses(groupId, pageable));
     }
 
     @GetMapping("/{id}")
