@@ -12,7 +12,11 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "settlement")
+@Table(name = "settlement",indexes = {
+        @Index(name = "idx_settlement_expense",columnList = "expense_id"),
+        @Index(name = "idx_settlement_from_user",columnList = "fromUser"),
+        @Index(name = "idx_settlement_to_user",columnList = "toUser"),
+})
 @Data
 @NoArgsConstructor
 public class Settlement {

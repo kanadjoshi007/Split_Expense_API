@@ -15,7 +15,10 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name="expense")
+@Table(name="expense", indexes = {
+        @Index(name = "idx_expense_owner", columnList = "expense_owner_id"),
+        @Index(name = "idx_expense_group", columnList = "group_id"),
+})
 @Data
 @NoArgsConstructor
 public class Expense {

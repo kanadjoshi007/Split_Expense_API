@@ -23,7 +23,10 @@ import java.util.List;
 import java.util.Set;
 
 @Entity
-@Table(name = "user")
+@Table(name = "user", indexes = {
+        @Index(name = "idx_user_email", columnList = "email",unique = true),
+        @Index(name = "idx_user_id", columnList = "id",unique = true)
+})
 @Data
 @Builder
 @NoArgsConstructor

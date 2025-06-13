@@ -1,8 +1,6 @@
 package com.example.split.expense.entities;
 
 import com.example.split.expense.views.Views;
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonIncludeProperties;
 import com.fasterxml.jackson.annotation.JsonView;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
@@ -16,7 +14,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Entity
-@Table(name = "`group`")
+@Table(name = "`group`", indexes = {
+        @Index(name = "idx_group_id", columnList = "id",unique = true)
+})
 @Data
 @NoArgsConstructor
 public class Group {

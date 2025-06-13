@@ -7,6 +7,10 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
+@Table(indexes = {
+        @Index(name = "idx_refresh_token_token", columnList = "token", unique = true),
+        @Index(name = "idx_refresh_token_user", columnList = "user_id",unique = true)
+})
 @Data
 @NoArgsConstructor
 public class RefreshToken {
@@ -23,7 +27,7 @@ public class RefreshToken {
     private LocalDateTime expirationTime;
 
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id",nullable = false)
+    @JoinColumn(name = "user_id",nullable = false,unique = true)
     private User user;
 
 }
