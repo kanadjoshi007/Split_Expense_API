@@ -1,6 +1,5 @@
 package com.example.split.expense.dtos;
 
-import com.example.split.expense.enums.OperationStatus;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -12,7 +11,7 @@ import java.util.Map;
 @NoArgsConstructor
 public class ResponseDTO<T> {
 
-    private OperationStatus status;
+    private HttpStatus status;
     private String message;
     private Map<String, T> data = new HashMap<>();
 
@@ -21,35 +20,35 @@ public class ResponseDTO<T> {
         return new ResponseDTOBuilder<T>();
     }
 
-    public static <T> ResponseDTO<T> success(String message) {
+    public static <T> ResponseDTO<T> success(String message,HttpStatus status) {
         return ResponseDTO.<T>builder()
-//                .status(status)
+                .status(status)
                 .message(message)
                 .build();
     }
 
-    public static <T> ResponseDTO<T> success(String message, String dataKey, T dataValue) {
+    public static <T> ResponseDTO<T> success(String message, String dataKey, T dataValue ,HttpStatus status) {
         return ResponseDTO.<T>builder()
-                .status(OperationStatus.SUCCESS)
+                .status(status)
                 .message(message)
                 .data(dataKey, dataValue)
                 .build();
     }
 
-    public static <T> ResponseDTO<T> error(String message) {
+    public static <T> ResponseDTO<T> error(String message,HttpStatus status) {
         return ResponseDTO.<T>builder()
-                .status(OperationStatus.FAILURE)
+                .status(status)
                 .message(message)
                 .build();
     }
 
     public static class ResponseDTOBuilder<T> {
 
-        private OperationStatus status;
+        private HttpStatus status;
         private String message;
         private Map<String, T> data = new HashMap<>();
 
-        public ResponseDTOBuilder<T> status(OperationStatus status) {
+        public ResponseDTOBuilder<T> status(HttpStatus status) {
             this.status = status;
             return this;
         }

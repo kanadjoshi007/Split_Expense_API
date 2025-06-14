@@ -1,5 +1,6 @@
 package com.example.split.expense.services;
 
+import com.example.split.expense.exceptions.EmailSendingException;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +18,7 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
 
-    public void sendPasswordResetEmail(String toEmail, String resetPasswordToken){
+    public void sendPasswordResetEmail(String toEmail, String resetPasswordToken) {
 
         try {
             MimeMessage message = mailSender.createMimeMessage();
@@ -31,17 +32,17 @@ public class EmailService {
 
             // HTML Email Content
             String htmlContent = """
-                    <form action="%s" method="POST" style="display:none" id="resetForm">
-                        <input type="hidden" name="token" value="%s" />
-                        <button onclick=document.getElementById("resetForm").submit()">Reset Password</button>
-                    </form>
-                """.formatted(resetLink,resetPasswordToken);
+                        <form action="%s" method="POST" style="display:none" id="resetForm">
+                            <input type="hidden" name="token" value="%s" />
+                            <button onclick=document.getElementById("resetForm").submit()">Reset Password</button>
+                        </form>
+                    """.formatted(resetLink, resetPasswordToken);
 
             helper.setText(htmlContent, true); // true = isHTML
 
             mailSender.send(message);
         } catch (MessagingException e) {
-            throw new RuntimeException("Failed to send email", e);
+            throw new EmailSendingException("Failed to send email");
         }
     }
 }

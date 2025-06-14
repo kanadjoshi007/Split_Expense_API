@@ -2,6 +2,7 @@ package com.example.split.expense.services;
 
 import com.example.split.expense.entities.RefreshToken;
 import com.example.split.expense.entities.User;
+import com.example.split.expense.exceptions.InvalidTokenException;
 import com.example.split.expense.repositories.RefreshTokenRepository;
 import com.example.split.expense.repositories.UserRepository;
 import jakarta.transaction.Transactional;
@@ -50,7 +51,7 @@ public class JwtRefreshTokenService {
 
         if(refreshToken == null)
         {
-            throw new RuntimeException("Refresh-token invalid");
+            throw new InvalidTokenException("Refresh-token invalid");
         }
         return refreshToken.getUser();
     }

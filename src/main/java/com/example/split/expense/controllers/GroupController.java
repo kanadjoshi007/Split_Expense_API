@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -24,7 +25,7 @@ public class GroupController {
     public ResponseDTO addGroup(@Valid @RequestBody GroupRequestDto groupRequestDto){
 
         groupService.createGroup(groupRequestDto);
-        return ResponseDTO.success("Group created successfully");
+        return ResponseDTO.success("Group created successfully", HttpStatus.OK);
     }
 
     @GetMapping("/{id}")
@@ -32,20 +33,20 @@ public class GroupController {
     public ResponseDTO<?> getGroup(@PathVariable Long id){
 
         Group group = groupService.getGroup(id);
-        return ResponseDTO.success("Group is fetched successfully !","Group",group);
+        return ResponseDTO.success("Group is fetched successfully","Group",group, HttpStatus.OK);
     }
 
     @PutMapping("/{id}")
     public ResponseDTO<?> updateGroup(@PathVariable Long id, @Valid @RequestBody GroupRequestDto groupRequestDto){
 
         groupService.updateGroup(id,groupRequestDto);
-        return ResponseDTO.success("Group is updated successfully !");
+        return ResponseDTO.success("Group is updated successfully",HttpStatus.OK);
     }
 
     @PatchMapping("/{id}")
     public ResponseDTO<?> changeSettledStatus(@PathVariable Long id, boolean isSettled){
         groupService.changeSettledStatus(id,isSettled);
-        return ResponseDTO.success("Settle status changed successfully !");
+        return ResponseDTO.success("Settle status changed successfully",HttpStatus.OK);
     }
 
     @GetMapping("/all")
@@ -55,14 +56,13 @@ public class GroupController {
     ){
 
         Pageable pageable = PageRequest.of(page, size, Sort.by("title").ascending());
-        return ResponseDTO.success("Groups are fetched successfully !","Groups",groupService.getAllGroups(pageable));
+        return ResponseDTO.success("Groups are fetched successfully","Groups",groupService.getAllGroups(pageable),HttpStatus.OK);
     }
 
     @DeleteMapping("/{id}")
     public ResponseDTO<?> deleteGroup(@PathVariable Long id){
 
         groupService.deleteGroup(id);
-        return ResponseDTO.success("Group is deleted successfully !");
+        return ResponseDTO.success("Group is deleted successfully",HttpStatus.NO_CONTENT);
     }
-
 }

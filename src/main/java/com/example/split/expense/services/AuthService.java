@@ -4,6 +4,7 @@ import com.example.split.expense.dtos.LoginRequestDto;
 import com.example.split.expense.dtos.RegisterRequestDto;
 import com.example.split.expense.entities.User;
 import com.example.split.expense.enums.Role;
+import com.example.split.expense.exceptions.InvalidTokenException;
 import com.example.split.expense.repositories.RefreshTokenRepository;
 import com.example.split.expense.repositories.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -39,7 +40,7 @@ public class AuthService {
     public void logoutUser(String refreshToken) {
         int deletedCount = refreshTokenRepository.deleteByToken(refreshToken);
         if (deletedCount == 0) {
-            throw new IllegalArgumentException("Refresh token not found");
+            throw new InvalidTokenException("Refresh token not found");
         }
     }
 

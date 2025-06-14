@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
@@ -27,7 +28,7 @@ public class ExpenseController {
     public ResponseDTO createExpense(@Valid @RequestBody ExpenseRequestDto expenseRequestDto){
 
         expenseService.createExpense(expenseRequestDto);
-        return ResponseDTO.success("Expense created successfully");
+        return ResponseDTO.success("Expense created successfully", HttpStatus.CREATED);
     }
 
     @GetMapping("/{groupId}/all")
@@ -37,7 +38,7 @@ public class ExpenseController {
     ){
 
         Pageable pageable = PageRequest.of(page, size, Sort.by("title").ascending());
-        return ResponseDTO.success("Expenses fetched successfully","Expenses",expenseService.getAllExpenses(groupId, pageable));
+        return ResponseDTO.success("Expenses fetched successfully","Expenses",expenseService.getAllExpenses(groupId, pageable),HttpStatus.OK);
     }
 
     @GetMapping("/{id}")
@@ -45,20 +46,20 @@ public class ExpenseController {
     public ResponseDTO<?> getExpense(@PathVariable Long id){
 
         Group group = expenseService.getExpense(id);
-        return ResponseDTO.success("Expense is fetched successfully !","Group",group);
+        return ResponseDTO.success("Expense is fetched successfully !","Group",group, HttpStatus.OK);
     }
 
     @PutMapping("/{id}")
     public ResponseDTO updateExpense(@Valid @RequestBody ExpenseRequestDto expenseRequestDto,@PathVariable Long id ){
 
         expenseService.updateExpense(expenseRequestDto,id);
-        return ResponseDTO.success("Expense created successfully");
+        return ResponseDTO.success("Expense created successfully",HttpStatus.OK);
     }
 
     @DeleteMapping("/{id}")
     public ResponseDTO<?> deleteExpense(@PathVariable Long id){
 
         expenseService.deleteExpense(id);
-        return ResponseDTO.success("Expense is deleted successfully !");
+        return ResponseDTO.success("Expense is deleted successfully",HttpStatus.NO_CONTENT);
     }
 }

@@ -2,6 +2,7 @@ package com.example.split.expense.services;
 
 import com.example.split.expense.entities.User;
 import com.example.split.expense.events.PasswordResetEvent;
+import com.example.split.expense.exceptions.InvalidTokenException;
 import com.example.split.expense.repositories.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
@@ -63,7 +64,7 @@ public class PasswordService {
 
         if (user.getResetPasswordExpiry().isBefore(Instant.now()))
         {
-            throw new IllegalStateException("Token expired");
+            throw new InvalidTokenException("Token expired");
         }
 
         user.setPassword(newPassword);

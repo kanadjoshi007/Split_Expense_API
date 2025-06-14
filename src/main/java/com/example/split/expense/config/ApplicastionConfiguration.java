@@ -1,6 +1,5 @@
 package com.example.split.expense.config;
 
-import com.example.split.expense.entities.User;
 import com.example.split.expense.repositories.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.context.annotation.Bean;

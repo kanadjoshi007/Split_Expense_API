@@ -7,6 +7,8 @@ import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
@@ -35,13 +37,13 @@ public class JwtService {
         return buildToken(extraClaims, userDetails, jwtExpiration);
     }
 
-    public Long getCurrentUserId(){
+    public Long getCurrentUserId() {
         Object principal = SecurityContextHolder.getContext()
                 .getAuthentication().getPrincipal();
-        if (principal instanceof AuthUser){
+        if (principal instanceof AuthUser) {
             return ((AuthUser) principal).getUserId();
         }
-        throw new IllegalStateException("Principal is not AuthUser");
+        throw new AuthenticationCredentialsNotFoundException("Principal is not AuthUser");
     }
 
     private String buildToken(
@@ -59,9 +61,9 @@ public class JwtService {
                 .compact();
     }
 
-    public String extractUsername(String token){
+    public String extractUsername(String token) {
 
-            return extractClaim(token, Claims::getSubject);
+        return extractClaim(token, Claims::getSubject);
     }
 
     public boolean isTokenValid(String token, UserDetails userDetails) {
@@ -77,13 +79,13 @@ public class JwtService {
         return extractClaim(token, Claims::getExpiration);
     }
 
-    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver){
+    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
 
         final Claims claims = extractAllClaims(token);
         return claimsResolver.apply(claims);
     }
 
-    public Claims extractAllClaims(String token){
+    public Claims extractAllClaims(String token) {
         return Jwts
                 .parserBuilder()
                 .setSigningKey(getSigninKey())
@@ -92,7 +94,7 @@ public class JwtService {
                 .getBody();
     }
 
-    public Key getSigninKey(){
+    public Key getSigninKey() {
         byte[] keyBytes = Decoders.BASE64.decode(jwtSecret);
         return Keys.hmacShaKeyFor(keyBytes);
     }

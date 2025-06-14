@@ -25,7 +25,7 @@ public class FriendService {
     }
 
     public User getCurrentUser() {
-        return userRepository.findById(getCurrentUserId()).orElseThrow();
+        return userRepository.findById(getCurrentUserId()).orElseThrow(() -> new EntityNotFoundException("User not found ! at getCurrentUser method."));
     }
 
     @Transactional
