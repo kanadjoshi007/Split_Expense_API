@@ -11,24 +11,25 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
 @Entity
 @Table(name = "`group`", indexes = {
-        @Index(name = "idx_group_id", columnList = "id",unique = true)
+        @Index(name = "idx_group_id", columnList = "id", unique = true)
 })
 @Data
 @NoArgsConstructor
 public class Group {
 
-    @JsonView({Views.Summary.class,ExpenseGroupView.WithGruopDetails.class})
+    @JsonView({Views.Summary.class, ExpenseGroupView.WithGruopDetails.class})
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @JsonView({Views.Summary.class,ExpenseGroupView.WithGruopDetails.class})
+    @JsonView({Views.Summary.class, ExpenseGroupView.WithGruopDetails.class})
     @NotBlank(message = "Title cannot be empty")
     @Size(max = 100, message = "Title must be ≤ 100 characters")
     private String title;
@@ -46,7 +47,7 @@ public class Group {
     private Set<User> users = new HashSet();
 
     @NotNull
-    @OneToOne
+    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private User groupOwner;
 
     @CreationTimestamp

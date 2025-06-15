@@ -37,7 +37,7 @@ public class JwtRefreshTokenService {
         return newToken;
     }
 
-    public String generateAccessTokenFromRefreshToken(String refreshToken){
+    public String generateAccessTokenFromRefreshToken(String refreshToken) {
 
         User user = validateRefreshToken(refreshToken);
         String accessToken = jwtService.generateToken(user);
@@ -45,12 +45,11 @@ public class JwtRefreshTokenService {
         return accessToken;
     }
 
-    public User validateRefreshToken(final String token){
+    public User validateRefreshToken(final String token) {
 
         RefreshToken refreshToken = refreshTokenRepository.findByTokenAndExpirationTimeAfter(token, LocalDateTime.now());
 
-        if(refreshToken == null)
-        {
+        if (refreshToken == null) {
             throw new InvalidTokenException("Refresh-token invalid");
         }
         return refreshToken.getUser();

@@ -27,14 +27,14 @@ public class AuthController {
     private final PasswordService passwordService;
     private final JwtRefreshTokenService jwtRefreshTokenService;
 
-    @PostMapping("/signup")
+    @PostMapping("/public/signup")
     public ResponseDTO<?> register(@Valid @RequestBody RegisterRequestDto registerRequestDto) {
 
         authService.registerUser(registerRequestDto);
         return ResponseDTO.success("User Registration Successfully.", HttpStatus.CREATED);
     }
 
-    @PostMapping("/login")
+    @PostMapping("/public/login")
     public ResponseDTO<Map<String, String>> login(@Valid @RequestBody LoginRequestDto loginRequestDto) {
 
         User authenticatedUser = authService.authenticate(loginRequestDto);
@@ -48,7 +48,7 @@ public class AuthController {
         return ResponseDTO.success("User Logged in Successfully", "tokens", tokens, HttpStatus.OK);
     }
 
-    @PostMapping("/refresh")
+    @PostMapping("public/refresh")
     public ResponseDTO<String> refreshAccessToken(@RequestHeader("RefreshToken") String refreshToken) {
 
         String accessToken = jwtRefreshTokenService.generateAccessTokenFromRefreshToken(refreshToken);
@@ -62,18 +62,18 @@ public class AuthController {
         return ResponseDTO.success("User Logged-out Successfully", HttpStatus.NO_CONTENT);
     }
 
-    @PostMapping("/forgot")
+    @PostMapping("public/forgot")
     public ResponseDTO<?> forgotPassword(@Email String email) {
 
         passwordService.initiatePasswordReset(email);
         return ResponseDTO.success("Mail sent Successfully on your email", HttpStatus.ACCEPTED);
     }
 
-    @PutMapping("/reset")
-    public ResponseDTO<?> resetPassowrd(@Valid @RequestBody ResetPasswordDto resetPasswordDto,@NotNull @RequestParam("token") String resetPasswordToken) {
+    @PutMapping("public/reset")
+    public ResponseDTO<?> resetPassowrd(@Valid @RequestBody ResetPasswordDto resetPasswordDto, @NotNull @RequestParam("token") String resetPasswordToken) {
 
         passwordService.resetPassowrd(resetPasswordToken, resetPasswordDto.getPassword());
-        return ResponseDTO.success("Password reset Successfully",HttpStatus.NO_CONTENT);
+        return ResponseDTO.success("Password reset Successfully", HttpStatus.NO_CONTENT);
     }
 
     @PutMapping("/change")
@@ -83,6 +83,6 @@ public class AuthController {
             throw new IllegalArgumentException("New password cannot be the same as old password");
         }
         passwordService.changePassword(principal.getName(), changePasswordDto.getNewPassword());
-        return ResponseDTO.success("Password changed successfully",HttpStatus.OK);
+        return ResponseDTO.success("Password changed successfully", HttpStatus.OK);
     }
 }

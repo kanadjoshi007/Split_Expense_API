@@ -33,9 +33,9 @@ public class PasswordService {
     private static final Logger log = LoggerFactory.getLogger(PasswordService.class);
 
     @Transactional
-    public void initiatePasswordReset(String email){
+    public void initiatePasswordReset(String email) {
 
-        User user = userRepository.findByEmail(email).orElseThrow(()->new EntityNotFoundException("User not found at forgot password."));
+        User user = userRepository.findByEmail(email).orElseThrow(() -> new EntityNotFoundException("User not found at forgot password."));
         String resetPasswordToken = UUID.randomUUID().toString();
         user.setResetPasswordToken(resetPasswordToken);
         user.setResetPasswordExpiry(Instant.now().plus(30, ChronoUnit.MINUTES));
@@ -58,12 +58,11 @@ public class PasswordService {
     }
 
     @Transactional
-    public void resetPassowrd(String resetPasswordToken, String newPassword){
+    public void resetPassowrd(String resetPasswordToken, String newPassword) {
 
-        User user = userRepository.findByResetPasswordToken(resetPasswordToken).orElseThrow(()->new EntityNotFoundException("User not found at reset password."));
+        User user = userRepository.findByResetPasswordToken(resetPasswordToken).orElseThrow(() -> new EntityNotFoundException("User not found at reset password."));
 
-        if (user.getResetPasswordExpiry().isBefore(Instant.now()))
-        {
+        if (user.getResetPasswordExpiry().isBefore(Instant.now())) {
             throw new InvalidTokenException("Token expired");
         }
 
@@ -76,7 +75,7 @@ public class PasswordService {
     }
 
     @Transactional
-    public void changePassword(String email, String newPassword){
+    public void changePassword(String email, String newPassword) {
 
         User user = userRepository.findByEmail(email).orElseThrow(() -> new EntityNotFoundException("User not found ! at getUser method"));
         user.setPassword(passwordEncoder.encode(newPassword));

@@ -1,5 +1,7 @@
 package com.example.split.expense.entities;
 
+import com.example.split.expense.annotations.EnumValidation;
+import com.example.split.expense.annotations.PasswordValidation;
 import com.example.split.expense.enums.Role;
 import com.example.split.expense.views.Views;
 import com.fasterxml.jackson.annotation.JsonView;
@@ -52,11 +54,7 @@ public class User implements UserDetails {
     private String email;
 
     @NotBlank(message = "Password cannot be blank")
-    @Size(min = 8, message = "Password must be ≥ 8 characters")
-    @Pattern(
-            regexp = "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=!])(?=\\S+$).{8,}$",
-            message = "Password must contain 1 uppercase, 1 lowercase, 1 number, and 1 special character"
-    )
+    @PasswordValidation
     private String password;
 
     @NotNull(message = "Balance cannot be null")
@@ -64,7 +62,7 @@ public class User implements UserDetails {
     private BigDecimal currentBalance;
 
     @NotNull(message = "Role cannot be null")
-    @Enumerated(EnumType.STRING)
+    @EnumValidation(enumClass = Role.class, message = "Role must be ADMIN or FRIEND")
     @Builder.Default
     private Role role = Role.ROLE_FRIEND;
 

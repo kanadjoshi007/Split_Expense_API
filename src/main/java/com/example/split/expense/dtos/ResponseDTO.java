@@ -20,14 +20,14 @@ public class ResponseDTO<T> {
         return new ResponseDTOBuilder<T>();
     }
 
-    public static <T> ResponseDTO<T> success(String message,HttpStatus status) {
+    public static <T> ResponseDTO<T> success(String message, HttpStatus status) {
         return ResponseDTO.<T>builder()
                 .status(status)
                 .message(message)
                 .build();
     }
 
-    public static <T> ResponseDTO<T> success(String message, String dataKey, T dataValue ,HttpStatus status) {
+    public static <T> ResponseDTO<T> success(String message, String dataKey, T dataValue, HttpStatus status) {
         return ResponseDTO.<T>builder()
                 .status(status)
                 .message(message)
@@ -35,10 +35,18 @@ public class ResponseDTO<T> {
                 .build();
     }
 
-    public static <T> ResponseDTO<T> error(String message,HttpStatus status) {
+    public static <T> ResponseDTO<T> error(String message, HttpStatus status) {
         return ResponseDTO.<T>builder()
                 .status(status)
                 .message(message)
+                .build();
+    }
+
+    public static <T> ResponseDTO<T> error(String message, String dataKey, T dataValue, HttpStatus status) {
+        return ResponseDTO.<T>builder()
+                .status(status)
+                .message(message)
+                .data(dataKey, dataValue)
                 .build();
     }
 

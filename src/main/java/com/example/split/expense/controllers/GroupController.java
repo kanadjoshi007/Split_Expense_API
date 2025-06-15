@@ -12,6 +12,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -22,7 +23,7 @@ public class GroupController {
     private final GroupService groupService;
 
     @PostMapping("/add")
-    public ResponseDTO addGroup(@Valid @RequestBody GroupRequestDto groupRequestDto){
+    public ResponseDTO addGroup(@Valid @RequestBody GroupRequestDto groupRequestDto) {
 
         groupService.createGroup(groupRequestDto);
         return ResponseDTO.success("Group created successfully", HttpStatus.OK);
@@ -30,39 +31,42 @@ public class GroupController {
 
     @GetMapping("/{id}")
     @JsonView(Views.WithUserIds.class)
-    public ResponseDTO<?> getGroup(@PathVariable Long id){
+    @PreAuthorize("@groupService.isMember(#id) or hasRole('ADMIN')")
+    public ResponseDTO<?> getGroup(@PathVariable Long id) {
 
         Group group = groupService.getGroup(id);
-        return ResponseDTO.success("Group is fetched successfully","Group",group, HttpStatus.OK);
+        return ResponseDTO.success("Group is fetched successfully", "Group", group, HttpStatus.OK);
     }
 
     @PutMapping("/{id}")
-    public ResponseDTO<?> updateGroup(@PathVariable Long id, @Valid @RequestBody GroupRequestDto groupRequestDto){
+    @PreAuthorize("@groupService.isGroupOwner(#id) or hasRole('ADMIN')")
+    public ResponseDTO<?> updateGroup(@PathVariable Long id, @Valid @RequestBody GroupRequestDto groupRequestDto) {
 
-        groupService.updateGroup(id,groupRequestDto);
-        return ResponseDTO.success("Group is updated successfully",HttpStatus.OK);
+        groupService.updateGroup(id, groupRequestDto);
+        return ResponseDTO.success("Group is updated successfully", HttpStatus.OK);
     }
 
     @PatchMapping("/{id}")
-    public ResponseDTO<?> changeSettledStatus(@PathVariable Long id, boolean isSettled){
-        groupService.changeSettledStatus(id,isSettled);
-        return ResponseDTO.success("Settle status changed successfully",HttpStatus.OK);
+    public ResponseDTO<?> changeSettledStatus(@PathVariable Long id, boolean isSettled) {
+        groupService.changeSettledStatus(id, isSettled);
+        return ResponseDTO.success("Settle status changed successfully", HttpStatus.OK);
     }
 
     @GetMapping("/all")
     public ResponseDTO<?> getAllGroup(
-            @RequestParam(defaultValue = "0",name = "page") int page,
-            @RequestParam(defaultValue = "10",name = "size") int size
-    ){
+            @RequestParam(defaultValue = "0", name = "page") int page,
+            @RequestParam(defaultValue = "10", name = "size") int size
+    ) {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by("title").ascending());
-        return ResponseDTO.success("Groups are fetched successfully","Groups",groupService.getAllGroups(pageable),HttpStatus.OK);
+        return ResponseDTO.success("Groups are fetched successfully", "Groups", groupService.getAllGroups(pageable), HttpStatus.OK);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseDTO<?> deleteGroup(@PathVariable Long id){
+    @PreAuthorize("@groupService.isGroupOwner(#id) or hasRole('ADMIN')")
+    public ResponseDTO<?> deleteGroup(@PathVariable Long id) {
 
         groupService.deleteGroup(id);
-        return ResponseDTO.success("Group is deleted successfully",HttpStatus.NO_CONTENT);
+        return ResponseDTO.success("Group is deleted successfully", HttpStatus.NO_CONTENT);
     }
 }

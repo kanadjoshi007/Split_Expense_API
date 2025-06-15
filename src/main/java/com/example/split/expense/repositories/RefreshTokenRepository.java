@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
 
     int deleteByToken(String token);
+
     RefreshToken findByTokenAndExpirationTimeAfter(String token, LocalDateTime dateTime);
 
 }

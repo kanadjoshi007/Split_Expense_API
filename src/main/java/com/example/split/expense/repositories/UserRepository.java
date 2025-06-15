@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
 import java.util.Optional;
 import java.util.Set;
 
@@ -13,6 +14,7 @@ import java.util.Set;
 public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByEmail(String email);
+
     Optional<User> findByResetPasswordToken(String resetPasswordToken);
 
     @Modifying
@@ -22,5 +24,5 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Set<User> findAllById(Set<Long> userIds);
 
     @Query("SELECT DISTINCT u FROM User u LEFT JOIN FETCH u.friends WHERE u.id = :userId")
-    User findUserWithFriends(@Param("id")Long userId);
+    User findUserWithFriends(@Param("id") Long userId);
 }

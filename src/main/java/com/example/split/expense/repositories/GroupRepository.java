@@ -14,4 +14,7 @@ public interface GroupRepository extends JpaRepository<Group, Long> {
     @Query("Select g from Group g JOIN FETCH Group.user u where u.email=:email ")
     Set<Group> findAllByUserEmail(@Param("email") String email);
 
+    @Query("Select g from Group g JOIN FETCH Group.user u where u.id=:id ")
+    Set<Group> findAllByUserId(@Param("id") Long id);
+
 }

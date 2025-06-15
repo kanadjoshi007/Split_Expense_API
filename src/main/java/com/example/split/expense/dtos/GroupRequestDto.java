@@ -9,13 +9,13 @@ import java.util.Set;
 @Data
 public class GroupRequestDto {
 
-    @NotBlank
+    @NotBlank(message = "Title can not be null")
     private String title;
 
-    @NotNull
+    @NotNull(message = "Settled is not set")
     private boolean setteled;
 
-    @NotNull
+    @NotNull(message = "User ids can not null")
     private Set<Long> userIds;
 
 }
