@@ -18,9 +18,9 @@ public class PasswordResetEventListener {
     private final EmailService emailService;
     private static final Logger log = LoggerFactory.getLogger(PasswordResetEventListener.class);
 
-    @Async
-    @TransactionalEventListener
-    @Retryable(maxAttempts = 3, backoff = @Backoff(delay = 1000))
+//    @Async
+//    @TransactionalEventListener
+//    @Retryable(maxAttempts = 3, backoff = @Backoff(delay = 1000))
     public void handlePasswordResetEvent(PasswordResetEvent event) {
         emailService.sendPasswordResetEmail(event.getEmail(), event.getResetPasswordToken());
     }

@@ -28,12 +28,12 @@ public class JwtService {
     private long jwtExpiration;
 
 
-    public String generateToken(UserDetails userDetails) {
-        return generateToken(new HashMap<>(), userDetails);
+    public String generateToken(AuthUser authUser) {
+        return generate(new HashMap<>(), authUser);
     }
 
-    public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
-        return buildToken(extraClaims, userDetails, jwtExpiration);
+    public String generate(Map<String, Object> extraClaims, AuthUser authUser) {
+        return buildToken(extraClaims, authUser, jwtExpiration);
     }
 
     public Long getCurrentUserId() {
@@ -47,27 +47,27 @@ public class JwtService {
 
     private String buildToken(
             Map<String, Object> extraClaims,
-            UserDetails userDetails,
+            AuthUser authUser,
             long expiration
     ) {
         return Jwts
                 .builder()
                 .setClaims(extraClaims)
-                .setSubject(userDetails.getUsername())
+                .setSubject(authUser.getEmail())
                 .setIssuedAt(new Date(System.currentTimeMillis()))
                 .setExpiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(getSigninKey(), SignatureAlgorithm.HS256)
                 .compact();
     }
 
-    public String extractUsername(String token) {
+    public String extractEmail(String token) {
 
         return extractClaim(token, Claims::getSubject);
     }
 
-    public boolean isTokenValid(String token, UserDetails userDetails) {
-        final String username = extractUsername(token);
-        return (username.equals(userDetails.getUsername())) && !isTokenExpired(token);
+    public boolean isTokenValid(String token, AuthUser authUser) {
+        final String email = extractEmail(token);
+        return (email.equals(authUser.getEmail())) && !isTokenExpired(token);
     }
 
     private boolean isTokenExpired(String token) {

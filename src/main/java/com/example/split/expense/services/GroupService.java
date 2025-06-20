@@ -12,16 +12,15 @@ import com.example.split.expense.repositories.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class GroupService {
@@ -36,10 +35,15 @@ public class GroupService {
 
         Group group = new Group();
         group.setTitle(groupRequestDto.getTitle());
-        group.setSetteled(groupRequestDto.isSetteled());
-        group.setUsers(Set.copyOf(userRepository.findAllById(groupRequestDto.getUserIds())));
-
-        groupRepository.save(group);
+        group.setGroupOwner(friendService.getCurrentUser());
+        if(checkFriends(groupRequestDto.getUserIds()))
+        {
+            group.setUsers(Set.copyOf(userRepository.findAllById(groupRequestDto.getUserIds())));
+            groupRepository.save(group);
+        }
+        else {
+            throw new IllegalArgumentException("Please select user from your friend-list only !");
+        }
     }
 
     public Group getGroup(Long groupId) {
@@ -47,64 +51,90 @@ public class GroupService {
         return groupRepository.findById(groupId).orElseThrow(() -> new EntityNotFoundException("Group not found ! at getGroup method"));
     }
 
+    @Transactional
     public boolean isMember(Long groupId) {
 
         Group group = groupRepository.findById(groupId).orElseThrow(() -> new EntityNotFoundException("Group not found ! at isMember method"));
-        if (group.getGroupOwner() == friendService.getCurrentUser() || group.getUsers().contains(friendService.getCurrentUser())) {
+
+        User currentUser = Utils.unproxy(friendService.getCurrentUser());
+        User groupOwner = Utils.unproxy(group.getGroupOwner());
+        Set<User> getUsers = Utils.unproxies(group.getUsers());
+
+        if (groupOwner.equals(currentUser) || getUsers.stream()
+                .map(Utils::unproxy)
+                .anyMatch(u -> u.equals(currentUser))) {
             return true;
         }
         return false;
     }
 
     @Transactional
-    public void updateGroup(Long groupId, GroupRequestDto groupRequestDto) {
+    public Set<String> updateGroup(Long groupId, GroupRequestDto groupRequestDto) {
 
         Group group = groupRepository.findById(groupId).orElseThrow(() -> new EntityNotFoundException("Group not found ! at updateGroup method"));
         Set<Long> oldMemberIds = group.getUsers().stream().map(User::getId).collect(Collectors.toSet());
-        group.setTitle(groupRequestDto.getTitle());
-        group.setSetteled(groupRequestDto.isSetteled());
 
-        Set<Long> newMemberIds = groupRequestDto.getUserIds();
-        Set<User> removeUser = new HashSet<>();
-        Set<Long> addElementId = new HashSet<>();
+        Set<String> fields = new HashSet<>(Arrays.asList("title", "members"));
+        if (groupRequestDto.getTitle() != null && !(groupRequestDto.getTitle().equals(group.getTitle()))) {
+            group.setTitle(groupRequestDto.getTitle());
+            fields.remove("title");
+        }
+        if (!(groupRequestDto.getUserIds().isEmpty())){
 
-        oldMemberIds.forEach(oldMemberId -> {
-            if (!newMemberIds.contains(oldMemberId)) {
-                newMemberIds.remove(oldMemberId);
-                Optional<User> users = group.getUsers().stream().filter(oldMember -> oldMember.getId().equals(oldMemberId)).findFirst();
-                removeUser.add(users.orElseThrow(() -> new EntityNotFoundException("User not found ! in remove old user operation at updateGroup")));
+            if (!checkFriends(groupRequestDto.getUserIds()))
+            {
+                throw new IllegalArgumentException("Please select user from your friend-list only !");
             }
-        });
 
-        Set<User> userSet = group.getUsers();
-        Set<User> CantRemoveUser = new HashSet<>();
-        removeUser.stream().forEach(user -> {
-            if (!(settlementRepository.findByFromUserIdAndToUserId(user.getId()).isEmpty())) {
-                CantRemoveUser.add(user);
+            Set<Long> newMemberIds = groupRequestDto.getUserIds();
+            Set<User> removeUser = new HashSet<>();
+            Set<Long> addElementId = new HashSet<>();
+
+            oldMemberIds.forEach(oldMemberId -> {
+                if (!newMemberIds.contains(oldMemberId)) {
+                    newMemberIds.remove(oldMemberId);
+                    Optional<User> users = group.getUsers().stream().filter(oldMember -> oldMember.getId().equals(oldMemberId)).findFirst();
+                    removeUser.add(users.orElseThrow(() -> new EntityNotFoundException("User not found ! in remove old user operation at updateGroup")));
+                }
+            });
+
+
+            Set<User> userSet = group.getUsers();
+            Set<User> CantRemoveUser = new HashSet<>();
+            removeUser.stream().forEach(user -> {
+                if (!(settlementRepository.findByFromUserIdAndToUserId(user.getId(),groupId).isEmpty())) {
+                    CantRemoveUser.add(user);
+                }
+                userSet.remove(user);
+
+            });
+
+            if (!CantRemoveUser.isEmpty()) {
+                throw new BadRequestException("User : {" + CantRemoveUser.stream().map(user -> user.getFirstName() + "_" + user.getLastName() + "  ").toString() + "} can not be deleted due to remaining settlement");
             }
-            userSet.remove(user);
 
-        });
+            userSet.removeAll(removeUser);
 
-        if (!CantRemoveUser.isEmpty()) {
-            throw new BadRequestException("User : {" + CantRemoveUser.stream().map(user -> user.getFirstName() + "_" + user.getLastName() + "  ").toString() + "} can not be deleted due to remaining settlement");
+            newMemberIds.forEach(newMemberId -> {
+                if (!group.getUsers().stream().map(User::getId).collect(Collectors.toSet()).contains(newMemberId)) {
+                    addElementId.add(newMemberId);
+                }
+            });
+
+            group.getUsers().addAll(Set.copyOf(userRepository.findAllById(addElementId)));
+            fields.remove("members");
         }
 
-        userSet.removeAll(removeUser);
-
-        newMemberIds.forEach(newMemberId -> {
-            if (!group.getUsers().stream().map(User::getId).collect(Collectors.toSet()).contains(newMemberId)) {
-                addElementId.add(newMemberId);
-            }
-        });
-
-        group.getUsers().addAll(userRepository.findAllById(addElementId));
         groupRepository.save(group);
+//        if (fields.size() < 3) {
+//        }
+        return fields;
     }
 
+    @Transactional
     public boolean isGroupOwner(Long groupId) {
         Group group = groupRepository.findById(groupId).orElseThrow(() -> new EntityNotFoundException("Group not found ! at isGroupOwner"));
-        return group.getGroupOwner() == friendService.getCurrentUser();
+        return group.getGroupOwner().equals(friendService.getCurrentUser());
     }
 
     @Transactional
@@ -122,7 +152,7 @@ public class GroupService {
         if (user.getRole().equals(Role.ROLE_ADMIN)) {
             groups = groupRepository.findAll();
         } else {
-            groups = groupRepository.findAllByUserEmail(user.getEmail());
+            groups = groupRepository.findAllByUserId(user.getId());
         }
         return Utils.toSlice(groups, pageable);
     }
@@ -131,4 +161,10 @@ public class GroupService {
     public void deleteGroup(Long groupId) {
         groupRepository.deleteById(groupId);
     }
+
+    public boolean checkFriends(Set<Long> userIds){
+
+        return friendService.getCurrentUser().getFriends().stream().map(User::getId).collect(Collectors.toSet()).containsAll(userIds);
+    }
+
 }

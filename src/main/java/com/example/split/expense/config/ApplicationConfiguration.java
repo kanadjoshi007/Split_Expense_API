@@ -2,6 +2,7 @@ package com.example.split.expense.config;
 
 import com.example.split.expense.repositories.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -12,15 +13,16 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 @Configuration
-public class ApplicastionConfiguration {
+@RequiredArgsConstructor
+public class ApplicationConfiguration {
 
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
 
     @Bean
     UserDetailsService userDetailsService(){
         return username -> userRepository.findByEmail(username)
                         .map(user->new AuthUser(user))
-                        .orElseThrow(()->new EntityNotFoundException("User not found at userDetailsService of Application Configuration"));
+                        .orElseThrow(()->new EntityNotFoundException("User not found ! Please check your credentials."));
     }
 
     @Bean

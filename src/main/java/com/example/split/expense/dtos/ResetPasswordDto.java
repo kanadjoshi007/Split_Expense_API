@@ -8,7 +8,10 @@ import lombok.Data;
 public class ResetPasswordDto {
 
     @NotBlank(message = "Password cannot be blank")
-    @PasswordValidation
+    @PasswordValidation(message = "Password must contains minimum 1 letter (uppercase, lowercase, special character, digit")
     private String password;
+
+    @NotBlank(message = "Token cannot be blank")
+    private String resetPasswordToken;
 
 }

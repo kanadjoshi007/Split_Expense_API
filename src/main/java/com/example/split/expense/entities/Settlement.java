@@ -10,12 +10,13 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Entity
 @Table(name = "settlement", indexes = {
-        @Index(name = "idx_settlement_expense", columnList = "expense_id"),
-        @Index(name = "idx_settlement_from_user", columnList = "fromUser"),
-        @Index(name = "idx_settlement_to_user", columnList = "toUser"),
+        @Index(name = "idx_settlement_group", columnList = "group_id"),
+        @Index(name = "idx_settlement_from_user", columnList = "from_user_id"),
+        @Index(name = "idx_settlement_to_user", columnList = "to_user_id"),
 })
 @Data
 @NoArgsConstructor
@@ -26,7 +27,8 @@ public class Settlement {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    private Expense expense;
+    @JoinColumn(name = "group_id", nullable = false)
+    private Group group;
 
     @ManyToOne(fetch = FetchType.LAZY)
     private User fromUser;
@@ -46,10 +48,23 @@ public class Settlement {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    public Settlement(Expense expense, User fromUser, User toUser, BigDecimal amount) {
+    public Settlement(Group group, User fromUser, User toUser, BigDecimal amount) {
         this.fromUser = fromUser;
         this.toUser = toUser;
         this.amount = amount;
-        this.expense = expense;
+        this.group = group;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Settlement)) return false;
+        Settlement settlement = (Settlement) o;
+        return id != null && id.equals(settlement.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
     }
 }

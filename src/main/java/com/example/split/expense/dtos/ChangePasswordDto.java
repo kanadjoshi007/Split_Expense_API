@@ -11,8 +11,7 @@ public class ChangePasswordDto {
     private String currentPassword;
 
     @NotBlank(message = "New Password cannot be blank")
-    @PasswordValidation
+    @PasswordValidation(message = "Password must contains minimum 1 letter (uppercase, lowercase, special character, digit")
     private String newPassword;
-
 
 }

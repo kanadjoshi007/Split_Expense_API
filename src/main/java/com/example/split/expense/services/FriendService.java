@@ -10,10 +10,15 @@ import com.example.split.expense.repositories.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
@@ -26,6 +31,7 @@ public class FriendService {
     private final UserRepository userRepository;
     private final JwtService jwtService;
     private final GroupRepository groupRepository;
+    private static final Logger log = LoggerFactory.getLogger(FriendService.class);
 
     public Long getCurrentUserId() {
         return jwtService.getCurrentUserId(); // Helper method
@@ -38,14 +44,26 @@ public class FriendService {
     @Transactional
     public void addFriend(Long friendId) {
         User user = getCurrentUser();
-        User friend = userRepository.findById(friendId).orElseThrow(() -> new EntityNotFoundException("Friend not found ! at addFriend method."));
+        User friend = userRepository.findById(friendId)
+                .orElseThrow(() -> new EntityNotFoundException("Friend not found"));
 
-        if (!user.equals(friend)) {
-            // adding both the side
-            user.getFriends().add(friend);
-            friend.getFriends().add(user);
+        if (user.equals(friend)) {
+            throw new IllegalArgumentException("Cannot add self as friend");
         }
-        userRepository.saveAll(Set.of(user, friend));
+
+        // More efficient relationship management
+        if (user.getFriends().contains(friend)) {
+            throw new IllegalArgumentException("User is already in friend-list");
+        }
+        user.getFriends().add(friend);
+        userRepository.save(user);
+    }
+
+    @Transactional
+    public void updateBalance(BigDecimal balance, Long userId) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new EntityNotFoundException("User not found ! at update balance"));
+        user.setCurrentBalance(user.getCurrentBalance().add(balance));
+        userRepository.save(user);
     }
 
     @Transactional
@@ -58,8 +76,7 @@ public class FriendService {
                 .orElseThrow(() -> new EntityNotFoundException("Friend not found ! at addFriend method."));
 
         user.getFriends().remove(friend);
-        friend.getFriends().remove(user);
-        userRepository.saveAll(Set.of(user, friend));
+        userRepository.save(user);
     }
 
     public Slice<User> getFriends(Pageable pageable) {
@@ -78,34 +95,31 @@ public class FriendService {
     }
 
     @Transactional
-    public void updateProfile(UpdateProfileDto updateProfileDto) {
+    public Set<String> updateProfile(UpdateProfileDto dto) {
 
-        User currentUser = getCurrentUser();
-        Set<String> fields = new HashSet<>();
+        User user = getCurrentUser();
+        Set<String> fields = new HashSet<>(Arrays.asList("email", "first-name", "last-name"));
 
-        if (!(currentUser.getFirstName().equals(updateProfileDto.getFirstName()))) {
-            currentUser.setFirstName(updateProfileDto.getFirstName());
-        } else {
-            fields.add("first-name");
-        }
-        ;
-
-        if (!(currentUser.getLastName().equals(updateProfileDto.getLastName()))) {
-            currentUser.setLastName(updateProfileDto.getLastName());
-        } else {
-            fields.add("last-name");
+        if (dto.getEmail() != null && !(user.getEmail().equals(dto.getEmail()))) {
+            SecurityContextHolder.clearContext();
+            user.setEmail(dto.getEmail());
+            fields.remove("email");
         }
 
-        if (!(currentUser.getEmail().equals(updateProfileDto.getEmail()))) {
-            currentUser.setEmail(updateProfileDto.getEmail());
-        } else {
-            fields.add("email");
+        if (dto.getFirstName() != null && !(user.getFirstName().equals(dto.getFirstName()))) {
+            user.setFirstName(dto.getFirstName());
+            fields.remove("first-name");
         }
 
-        if (!fields.isEmpty()) {
-            throw new RuntimeException("Old and new " + fields.toString() + " can not be same");
+        if (dto.getLastName() != null && !(user.getLastName().equals(dto.getLastName()))) {
+            user.setLastName(dto.getLastName());
+            fields.remove("last-name");
         }
-        userRepository.save(currentUser);
+        if (fields.isEmpty()) {
+            userRepository.save(user);
+        }
+
+        return fields;
     }
 
     @Transactional

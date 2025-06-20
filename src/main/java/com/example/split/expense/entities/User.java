@@ -1,10 +1,12 @@
 package com.example.split.expense.entities;
 
 import com.example.split.expense.annotations.EnumValidation;
-import com.example.split.expense.annotations.PasswordValidation;
 import com.example.split.expense.enums.Role;
 import com.example.split.expense.views.Views;
+import com.fasterxml.jackson.annotation.JsonIdentityInfo;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonView;
+import com.fasterxml.jackson.annotation.ObjectIdGenerators;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
@@ -19,6 +21,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -27,12 +30,17 @@ import java.util.stream.Collectors;
         @Index(name = "idx_user_email", columnList = "email", unique = true),
         @Index(name = "idx_user_id", columnList = "id", unique = true)
 })
-@Data
 @Builder
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+@ToString(onlyExplicitlyIncluded = true)
 public class User implements UserDetails {
 
+    @EqualsAndHashCode.Include
+    @ToString.Include
     @JsonView(Views.WithUserIds.class)
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -43,39 +51,51 @@ public class User implements UserDetails {
     @Pattern(regexp = "^[A-Za-z '-]+$", message = "Invalid characters in first name")
     private String firstName;  // Prefer camelCase (Java convention)
 
-    @NotBlank(message = "First name cannot be blank")
+    @NotBlank(message = "Last name cannot be blank")
     @Size(max = 50, message = "First name must be ≤ 50 characters")
     @Pattern(regexp = "^[A-Za-z '-]+$", message = "Invalid characters in first name")
     private String lastName;
 
+    @ToString.Include
     @JsonView(Views.WithUserIds.class)
     @Email
     @Column(unique = true)
     private String email;
 
     @NotBlank(message = "Password cannot be blank")
-    @PasswordValidation
     private String password;
 
     @NotNull(message = "Balance cannot be null")
     @DecimalMin(value = "0.0", message = "Balance cannot be negative")
-    private BigDecimal currentBalance;
+    @Builder.Default
+    private BigDecimal currentBalance = BigDecimal.ZERO;
 
     @NotNull(message = "Role cannot be null")
+    @Enumerated(value = EnumType.STRING)
     @EnumValidation(enumClass = Role.class, message = "Role must be ADMIN or FRIEND")
     @Builder.Default
     private Role role = Role.ROLE_FRIEND;
 
+    @ManyToMany(mappedBy = "users",fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JsonIgnore
+    private Set<Expense> expenses = new HashSet();
+
     @ManyToMany(mappedBy = "users", fetch = FetchType.LAZY)
+    @JsonIgnore
     private Set<Group> groups = new HashSet();
 
-    @ManyToMany
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "user_friend",
             joinColumns = @JoinColumn(name = "user_id"),
             inverseJoinColumns = @JoinColumn(name = "friend_id")
     )
+    @JsonIgnore
     private Set<User> friends = new HashSet<>();
+
+    @ManyToMany(mappedBy = "friends", fetch = FetchType.LAZY)
+    @JsonIgnore
+    private Set<User> friendOf = new HashSet<>();
 
     @Column(name = "reset_password_token")
     private String resetPasswordToken;
@@ -91,19 +111,11 @@ public class User implements UserDetails {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    @Transient
-    public User user;
-
-    public User(User user) {
-        this.user = user;
-    }
-
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return this.role.getPermissions().stream()
                 .map(SimpleGrantedAuthority::new)
                 .collect(Collectors.toSet());
-
     }
 
     @Override

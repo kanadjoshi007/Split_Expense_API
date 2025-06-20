@@ -8,23 +8,21 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class EnumValidator implements ConstraintValidator<EnumValidation,String> {
+public class EnumValidator implements ConstraintValidator<EnumValidation, Enum<?>> {
 
-    private List<String> allowedValues;
+    private Class<? extends Enum<?>> enumClass;
 
     @Override
     public void initialize(EnumValidation constraintAnnotation) {
-        Class<? extends Enum<?>> enumClass = constraintAnnotation.enumClass();
-        allowedValues = Arrays.stream(enumClass.getEnumConstants())
-                .map(Enum::name)
-                .collect(Collectors.toList());
+        this.enumClass = constraintAnnotation.enumClass();
     }
 
     @Override
-    public boolean isValid(String value, ConstraintValidatorContext context) {
+    public boolean isValid(Enum<?> value, ConstraintValidatorContext context) {
         if (value == null) {
-            return true; // Use @NotNull for null checks
+            return true; // Or false if null is invalid
         }
-        return allowedValues.contains(value.toUpperCase()); // Case-insensitive check
+        return Arrays.stream(enumClass.getEnumConstants())
+                .anyMatch(e -> e.name().equals(value.name()));
     }
 }

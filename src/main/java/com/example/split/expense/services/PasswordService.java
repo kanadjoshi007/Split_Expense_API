@@ -1,5 +1,6 @@
 package com.example.split.expense.services;
 
+import com.example.split.expense.dtos.ChangePasswordDto;
 import com.example.split.expense.entities.User;
 import com.example.split.expense.events.PasswordResetEvent;
 import com.example.split.expense.exceptions.InvalidTokenException;
@@ -10,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.event.EventListener;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.retry.annotation.Retryable;
 import org.springframework.scheduling.annotation.Async;
@@ -29,6 +31,7 @@ public class PasswordService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+    private final FriendService friendService;
     private final ApplicationEventPublisher applicationEventPublisher;
     private static final Logger log = LoggerFactory.getLogger(PasswordService.class);
 
@@ -46,8 +49,9 @@ public class PasswordService {
     }
 
     @Async
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT) // Only send email if DB commit succeeds
-    @Retryable(maxAttempts = 3, backoff = @Backoff(delay = 1000))
+    @EventListener
+//    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT) // Only send email if DB commit succeeds
+//    @Retryable(maxAttempts = 3, backoff = @Backoff(delay = 1000))
     public void handlePasswordResetEvent(PasswordResetEvent event) {
         try {
             emailService.sendPasswordResetEmail(event.getEmail(), event.getResetPasswordToken());
@@ -60,13 +64,13 @@ public class PasswordService {
     @Transactional
     public void resetPassowrd(String resetPasswordToken, String newPassword) {
 
-        User user = userRepository.findByResetPasswordToken(resetPasswordToken).orElseThrow(() -> new EntityNotFoundException("User not found at reset password."));
+        User user = userRepository.findByResetPasswordToken(resetPasswordToken).orElseThrow(() -> new EntityNotFoundException("User not found for this reset password token."));
 
         if (user.getResetPasswordExpiry().isBefore(Instant.now())) {
             throw new InvalidTokenException("Token expired");
         }
 
-        user.setPassword(newPassword);
+        user.setPassword(passwordEncoder.encode(newPassword));
 
         // Invalidate token
         user.setResetPasswordToken(null);
@@ -74,12 +78,18 @@ public class PasswordService {
         userRepository.save(user);
     }
 
-    @Transactional
-    public void changePassword(String email, String newPassword) {
+    public boolean verifyPassword(ChangePasswordDto changePasswordDto){
+        if (changePasswordDto.getNewPassword().equals(changePasswordDto.getCurrentPassword())) {
+            throw new IllegalArgumentException("New password cannot be the same as old password");
+        }
+        return true;
+    }
 
-        User user = userRepository.findByEmail(email).orElseThrow(() -> new EntityNotFoundException("User not found ! at getUser method"));
+    @Transactional
+    public void changePassword(String newPassword) {
+
+        User user = friendService.getCurrentUser();
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
     }
-
 }

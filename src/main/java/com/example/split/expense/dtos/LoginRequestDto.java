@@ -12,7 +12,7 @@ public class LoginRequestDto {
     private String email;
 
     @NotBlank(message = "Password cannot be blank")
-    @PasswordValidation
+    @PasswordValidation(message = "Password must contains minimum 1 letter (uppercase, lowercase, special character, digit")
     private String password;
 
 }

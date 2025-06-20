@@ -1,6 +1,7 @@
 package com.example.split.expense.config;
 
 import com.example.split.expense.entities.User;
+import com.example.split.expense.exceptions.InvalidTokenException;
 import com.example.split.expense.repositories.UserRepository;
 import com.example.split.expense.services.JwtService;
 import jakarta.persistence.EntityNotFoundException;
@@ -10,6 +11,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import org.apache.coyote.BadRequestException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -45,13 +47,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         try {
             final String jwt = authHeader.substring(7);
-            final String userEmail = jwtService.extractUsername(jwt);
+            final String userEmail = jwtService.extractEmail(jwt);
 
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
             if (userEmail != null && authentication == null) {
 
-                User user = userRepository.findByEmail(userEmail).orElseThrow(()->new EntityNotFoundException("User not found ! before setting authentication."));
+                User user = userRepository.findByEmail(userEmail).orElseThrow(()->new EntityNotFoundException("User not found for this email "+userEmail));
                 AuthUser authUser = new AuthUser(user);
                 if (jwtService.isTokenValid(jwt, authUser)) {
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
@@ -61,6 +63,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     );
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
+                }
+                else{
+                    throw new InvalidTokenException("Token is invalid !");
                 }
             }
             filterChain.doFilter(request, response);

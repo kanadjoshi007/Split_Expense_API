@@ -15,7 +15,7 @@ public class RegisterRequestDto {
     @Pattern(regexp = "^[A-Za-z '-]+$", message = "Invalid characters in first name")
     private String firstName;  // Prefer camelCase (Java convention)
 
-    @NotBlank(message = "First name cannot be blank")
+    @NotBlank(message = "Last name cannot be blank")
     @Size(max = 50, message = "First name must be ≤ 50 characters")
     @Pattern(regexp = "^[A-Za-z '-]+$", message = "Invalid characters in first name")
     private String lastName;
@@ -24,7 +24,7 @@ public class RegisterRequestDto {
     private String email;
 
     @NotBlank(message = "Password cannot be blank")
-    @PasswordValidation
+    @PasswordValidation(message = "Password must contains minimum 1 letter (uppercase, lowercase, special character, digit")
     private String password;
 
 }

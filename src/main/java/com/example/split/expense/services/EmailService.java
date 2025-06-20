@@ -24,21 +24,25 @@ public class EmailService {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true);
 
-            String resetLink = "https://localhost:8080/reset";
+            String resetLink = "https://localhost:8080/reset/"+resetPasswordToken;
 
             helper.setFrom(fromEmail);
             helper.setTo(toEmail);
             helper.setSubject("Password Reset Request");
 
-            // HTML Email Content
             String htmlContent = """
-                        <form action="%s" method="POST" style="display:none" id="resetForm">
-                            <input type="hidden" name="token" value="%s" />
-                            <button onclick=document.getElementById("resetForm").submit()">Reset Password</button>
-                        </form>
-                    """.formatted(resetLink, resetPasswordToken);
+            <div>
+                <p>You have requested to reset your password. Click the link below to proceed:</p>
+                <p><a href="%s">Reset Password</a></p>
+                <p>If you didn't request this, please ignore this email.</p>
+                <p>This link will expire in 30 minutes.</p>
+            </div>
+            """.formatted(resetLink);
 
-            helper.setText(htmlContent, true); // true = isHTML
+            helper.setText(
+                    "Please use the following link to reset your password: " + resetLink, // plain text fallback
+                    htmlContent // html content
+            );
 
             mailSender.send(message);
         } catch (MessagingException e) {

@@ -15,6 +15,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Set;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/group")
@@ -38,15 +40,25 @@ public class GroupController {
         return ResponseDTO.success("Group is fetched successfully", "Group", group, HttpStatus.OK);
     }
 
-    @PutMapping("/{id}")
-    @PreAuthorize("@groupService.isGroupOwner(#id) or hasRole('ADMIN')")
-    public ResponseDTO<?> updateGroup(@PathVariable Long id, @Valid @RequestBody GroupRequestDto groupRequestDto) {
+    @PatchMapping("/{id}")
+//    @PreAuthorize("@groupService.isGroupOwner(#id) or hasRole('ADMIN')")
+    public ResponseDTO<?> updateGroup(@PathVariable Long id, @RequestBody GroupRequestDto groupRequestDto) {
+        if (groupRequestDto.getUserIds().isEmpty()) {
+            throw new IllegalArgumentException("Please Select at least one user !");
+        }
+        Set<String> unChangedFields = groupService.updateGroup(id, groupRequestDto);
+        String message;
 
-        groupService.updateGroup(id, groupRequestDto);
-        return ResponseDTO.success("Group is updated successfully", HttpStatus.OK);
+        if (unChangedFields.isEmpty()) {
+            message = "Group is updated successfully";
+        } else{
+            message = "No Change in group !";
+        }
+        return ResponseDTO.success(message, HttpStatus.OK);
     }
 
-    @PatchMapping("/{id}")
+    @PatchMapping("/{id}/change-settled-status")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseDTO<?> changeSettledStatus(@PathVariable Long id, boolean isSettled) {
         groupService.changeSettledStatus(id, isSettled);
         return ResponseDTO.success("Settle status changed successfully", HttpStatus.OK);

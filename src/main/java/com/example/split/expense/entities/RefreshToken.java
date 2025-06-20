@@ -26,7 +26,7 @@ public class RefreshToken {
     @Column(nullable = false)
     private LocalDateTime expirationTime;
 
-    @OneToOne(fetch = FetchType.LAZY)
+    @OneToOne(fetch = FetchType.LAZY,cascade = CascadeType.ALL)
     @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
 

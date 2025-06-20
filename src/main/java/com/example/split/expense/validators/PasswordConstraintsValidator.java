@@ -15,7 +15,12 @@ public class PasswordConstraintsValidator implements ConstraintValidator<Passwor
     }
 
     @Override
-    public boolean isValid(String password, ConstraintValidatorContext constraintValidatorContext) {
+    public boolean isValid(String password, ConstraintValidatorContext context) {
+
+        if (password == null) {
+            return false;
+        }
+
         PasswordValidator passwordValidator = new PasswordValidator(
 
                 Arrays.asList(
@@ -27,12 +32,14 @@ public class PasswordConstraintsValidator implements ConstraintValidator<Passwor
                         new WhitespaceRule()
                 )
         );
-
-        RuleResult ruleResult = passwordValidator.validate(new PasswordData(password));
-        constraintValidatorContext.buildConstraintViolationWithTemplate(passwordValidator.getMessages(ruleResult).stream().findFirst().get())
-                .addConstraintViolation()
-                .disableDefaultConstraintViolation();
-
-        return false;
+        
+        RuleResult result = passwordValidator.validate(new PasswordData(password));
+        if (!result.isValid()) {
+            context.disableDefaultConstraintViolation();
+            context.buildConstraintViolationWithTemplate(
+                    passwordValidator.getMessages(result).stream().findFirst().orElse("Invalid password")
+            ).addConstraintViolation();
+        }
+        return result.isValid();
     }
 }

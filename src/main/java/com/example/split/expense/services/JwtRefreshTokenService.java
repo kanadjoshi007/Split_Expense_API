@@ -1,10 +1,12 @@
 package com.example.split.expense.services;
 
+import com.example.split.expense.config.AuthUser;
 import com.example.split.expense.entities.RefreshToken;
 import com.example.split.expense.entities.User;
 import com.example.split.expense.exceptions.InvalidTokenException;
 import com.example.split.expense.repositories.RefreshTokenRepository;
 import com.example.split.expense.repositories.UserRepository;
+import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -20,18 +22,29 @@ public class JwtRefreshTokenService {
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtService jwtService;
+    private final EntityManager entityManager;
 
     private static final Duration REFRESH_TOKEN_VALIDITY = Duration.ofDays(7);
 
     @Transactional
-    public String generateRefreshToken(final User user) {
+    public String generateRefreshToken(User user) {
+
+        User managedUser = entityManager.merge(user);
 
         final String newToken = UUID.randomUUID().toString();
 
-        final RefreshToken refreshToken = new RefreshToken();
+        RefreshToken getRefreshToken = refreshTokenRepository.findByUserId(user.getId());
+        RefreshToken refreshToken;
+
+        if(getRefreshToken != null) {
+            refreshToken = getRefreshToken;
+        }
+        else{
+            refreshToken = new RefreshToken();
+        }
         refreshToken.setToken(newToken);
         refreshToken.setExpirationTime(LocalDateTime.now().plus(REFRESH_TOKEN_VALIDITY));
-        refreshToken.setUser(user);
+        refreshToken.setUser(managedUser);
         refreshTokenRepository.save(refreshToken);
 
         return newToken;
@@ -40,7 +53,7 @@ public class JwtRefreshTokenService {
     public String generateAccessTokenFromRefreshToken(String refreshToken) {
 
         User user = validateRefreshToken(refreshToken);
-        String accessToken = jwtService.generateToken(user);
+        String accessToken = jwtService.generateToken(new AuthUser(user));
 
         return accessToken;
     }

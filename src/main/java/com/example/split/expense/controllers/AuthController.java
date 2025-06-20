@@ -1,5 +1,6 @@
 package com.example.split.expense.controllers;
 
+import com.example.split.expense.config.AuthUser;
 import com.example.split.expense.dtos.*;
 import com.example.split.expense.entities.User;
 import com.example.split.expense.services.AuthService;
@@ -8,12 +9,12 @@ import com.example.split.expense.services.JwtService;
 import com.example.split.expense.services.PasswordService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
-import java.security.Principal;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -35,11 +36,11 @@ public class AuthController {
     }
 
     @PostMapping("/public/login")
-    public ResponseDTO<Map<String, String>> login(@Valid @RequestBody LoginRequestDto loginRequestDto) {
+    public ResponseDTO<?> login(@Valid @RequestBody LoginRequestDto loginRequestDto) {
 
         User authenticatedUser = authService.authenticate(loginRequestDto);
         String refreshToken = jwtRefreshTokenService.generateRefreshToken(authenticatedUser);
-        String token = jwtService.generateToken(authenticatedUser);
+        String token = jwtService.generateToken(new AuthUser(authenticatedUser));
 
         Map<String, String> tokens = new HashMap<>();
         tokens.put("Access-Token", token);
@@ -48,41 +49,40 @@ public class AuthController {
         return ResponseDTO.success("User Logged in Successfully", "tokens", tokens, HttpStatus.OK);
     }
 
-    @PostMapping("public/refresh")
-    public ResponseDTO<String> refreshAccessToken(@RequestHeader("RefreshToken") String refreshToken) {
+    @PostMapping("/public/refresh")
+    public ResponseDTO<?> refreshAccessToken(@RequestHeader("RefreshToken") String refreshToken) {
 
         String accessToken = jwtRefreshTokenService.generateAccessTokenFromRefreshToken(refreshToken);
         return ResponseDTO.success("Token generated successfully", "Access-Token", accessToken, HttpStatus.OK);
     }
 
     @PostMapping("/logout")
-    public ResponseDTO<?> logout(@RequestHeader("RefreshToken") String refreshToken) {
+    public ResponseDTO<?> logout() {
 
-        authService.logoutUser(refreshToken);
+        authService.logoutUser();
         return ResponseDTO.success("User Logged-out Successfully", HttpStatus.NO_CONTENT);
     }
 
-    @PostMapping("public/forgot")
+    @PostMapping("/public/forgot")
     public ResponseDTO<?> forgotPassword(@Email String email) {
 
         passwordService.initiatePasswordReset(email);
         return ResponseDTO.success("Mail sent Successfully on your email", HttpStatus.ACCEPTED);
     }
 
-    @PutMapping("public/reset")
-    public ResponseDTO<?> resetPassowrd(@Valid @RequestBody ResetPasswordDto resetPasswordDto, @NotNull @RequestParam("token") String resetPasswordToken) {
+    @PatchMapping("/public/reset")
+    public ResponseDTO<?> resetPassowrd(@Valid @RequestBody ResetPasswordDto resetPasswordDto) {
 
-        passwordService.resetPassowrd(resetPasswordToken, resetPasswordDto.getPassword());
-        return ResponseDTO.success("Password reset Successfully", HttpStatus.NO_CONTENT);
+        passwordService.resetPassowrd(resetPasswordDto.getResetPasswordToken(), resetPasswordDto.getPassword());
+        SecurityContextHolder.clearContext();
+        return ResponseDTO.success("Password reset Successfully ! Please Login again !", HttpStatus.NO_CONTENT);
     }
 
     @PutMapping("/change")
-    public ResponseDTO<?> changePassowrd(Principal principal, @Valid @RequestBody ChangePasswordDto changePasswordDto) {
+    @PreAuthorize("@passwordService.verifyPassword(#changePasswordDto)")
+    public ResponseDTO<?> changePassowrd(@Valid @RequestBody ChangePasswordDto changePasswordDto) {
 
-        if (changePasswordDto.getNewPassword().equals(changePasswordDto.getCurrentPassword())) {
-            throw new IllegalArgumentException("New password cannot be the same as old password");
-        }
-        passwordService.changePassword(principal.getName(), changePasswordDto.getNewPassword());
+        passwordService.changePassword(changePasswordDto.getNewPassword());
         return ResponseDTO.success("Password changed successfully", HttpStatus.OK);
     }
 }
