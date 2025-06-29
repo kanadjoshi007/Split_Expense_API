@@ -1,4 +1,4 @@
-package com.example.split.expense.dtos;
+package com.example.split.expense.dtos.expense;
 
 import com.example.split.expense.annotations.EnumValidation;
 import com.example.split.expense.enums.ExpenseType;
@@ -8,12 +8,10 @@ import jakarta.validation.constraints.Positive;
 import lombok.Data;
 
 import java.math.BigDecimal;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.Set;
 
 @Data
-public class ExpenseRequestDto {
+public class ExpenseCreateRequestDTO {
 
     @NotBlank(message = "Description cannot be blank")
     private String description;

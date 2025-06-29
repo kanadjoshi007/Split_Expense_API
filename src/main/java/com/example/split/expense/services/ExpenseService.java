@@ -1,6 +1,6 @@
 package com.example.split.expense.services;
 
-import com.example.split.expense.dtos.ExpenseRequestDto;
+import com.example.split.expense.dtos.expense.ExpenseCreateRequestDTO;
 import com.example.split.expense.entities.Expense;
 import com.example.split.expense.entities.Group;
 import com.example.split.expense.entities.Settlement;
@@ -93,7 +93,7 @@ public class ExpenseService {
     }
 
     @Transactional
-    public void createExpense(ExpenseRequestDto expenseRequestDto) {
+    public void createExpense(ExpenseCreateRequestDTO expenseRequestDto) {
 
         Group group = groupRepository.findById(expenseRequestDto.getGroupId()).orElseThrow(() -> new EntityNotFoundException("Group not found ! at createExpense method"));
         User expenseOwner = userRepository.findById(expenseRequestDto.getExpenseOwnerId()).orElseThrow(() -> new EntityNotFoundException("User not found ! at createExpense method"));
@@ -169,7 +169,7 @@ public class ExpenseService {
     }
 
     @Transactional
-    public Set<String> updateExpense(ExpenseRequestDto expenseRequestDto, Long expenseId) {
+    public Set<String> updateExpense(ExpenseCreateRequestDTO expenseRequestDto, Long expenseId) {
 
         if (!isOwner(expenseId) &&
                 !groupService.isGroupOwner(expenseRequestDto.getGroupId()) &&

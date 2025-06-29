@@ -7,7 +7,6 @@ import com.example.split.expense.services.FriendService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -41,13 +40,17 @@ public class UserController {
         return ResponseDTO.success("User profile fetched Successfully", "Profile", userProfile, HttpStatus.OK);
     }
 
-
-    @PutMapping("/profile/update-balance")
+    @PatchMapping("/profile/update-balance")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseDTO<?> updateBalance(@Positive HttpServletRequest request) {
+    public ResponseDTO<?> updateBalance(HttpServletRequest request) {
 
-        friendService.updateBalance(new BigDecimal(request.getParameter("balance")), Long.valueOf(request.getParameter("id")));
-        return ResponseDTO.success("User updated Successfully", HttpStatus.NO_CONTENT);
+        BigDecimal amount = new BigDecimal(request.getParameter("balance"));
+        if(amount.compareTo(BigDecimal.ZERO) < 0)
+        {
+            throw new IllegalArgumentException("Amount should be positive number !");
+        }
+        friendService.updateBalance(amount, Long.valueOf(request.getParameter("id")));
+        return ResponseDTO.success("Balance updated Successfully", HttpStatus.NO_CONTENT);
     }
 
     @PatchMapping("/profile/update")

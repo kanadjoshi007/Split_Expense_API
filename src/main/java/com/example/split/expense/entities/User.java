@@ -2,11 +2,7 @@ package com.example.split.expense.entities;
 
 import com.example.split.expense.annotations.EnumValidation;
 import com.example.split.expense.enums.Role;
-import com.example.split.expense.views.Views;
-import com.fasterxml.jackson.annotation.JsonIdentityInfo;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonView;
-import com.fasterxml.jackson.annotation.ObjectIdGenerators;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
@@ -21,7 +17,6 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.HashSet;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -41,7 +36,6 @@ public class User implements UserDetails {
 
     @EqualsAndHashCode.Include
     @ToString.Include
-    @JsonView(Views.WithUserIds.class)
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -57,7 +51,6 @@ public class User implements UserDetails {
     private String lastName;
 
     @ToString.Include
-    @JsonView(Views.WithUserIds.class)
     @Email
     @Column(unique = true)
     private String email;

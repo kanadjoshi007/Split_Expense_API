@@ -2,9 +2,7 @@ package com.example.split.expense.entities;
 
 import com.example.split.expense.annotations.EnumValidation;
 import com.example.split.expense.enums.ExpenseType;
-import com.example.split.expense.views.ExpenseGroupView;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonView;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -15,7 +13,6 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Objects;
 import java.util.Set;
 
 @Entity
@@ -62,7 +59,6 @@ public class Expense {
     @JsonIgnore
     private Set<User> users;
 
-    @JsonView(ExpenseGroupView.WithGruopDetails.class)
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY)
     private Group group;

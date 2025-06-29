@@ -4,8 +4,6 @@ import com.example.split.expense.dtos.GroupRequestDto;
 import com.example.split.expense.dtos.ResponseDTO;
 import com.example.split.expense.entities.Group;
 import com.example.split.expense.services.GroupService;
-import com.example.split.expense.views.Views;
-import com.fasterxml.jackson.annotation.JsonView;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -32,7 +30,6 @@ public class GroupController {
     }
 
     @GetMapping("/{id}")
-    @JsonView(Views.WithUserIds.class)
     @PreAuthorize("@groupService.isMember(#id) or hasRole('ADMIN')")
     public ResponseDTO<?> getGroup(@PathVariable Long id) {
 
@@ -41,7 +38,7 @@ public class GroupController {
     }
 
     @PatchMapping("/{id}")
-//    @PreAuthorize("@groupService.isGroupOwner(#id) or hasRole('ADMIN')")
+    @PreAuthorize("@groupService.isGroupOwner(#id) or hasRole('ADMIN')")
     public ResponseDTO<?> updateGroup(@PathVariable Long id, @RequestBody GroupRequestDto groupRequestDto) {
         if (groupRequestDto.getUserIds().isEmpty()) {
             throw new IllegalArgumentException("Please Select at least one user !");

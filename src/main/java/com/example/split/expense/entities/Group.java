@@ -1,11 +1,6 @@
 package com.example.split.expense.entities;
 
-import com.example.split.expense.views.ExpenseGroupView;
-import com.example.split.expense.views.Views;
-import com.fasterxml.jackson.annotation.JsonIdentityInfo;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonView;
-import com.fasterxml.jackson.annotation.ObjectIdGenerators;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -16,7 +11,6 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
-import java.util.Objects;
 import java.util.Set;
 
 @Entity
@@ -34,13 +28,11 @@ public class Group {
 
     @EqualsAndHashCode.Include
     @ToString.Include
-    @JsonView({Views.Summary.class, ExpenseGroupView.WithGruopDetails.class})
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ToString.Include
-    @JsonView({Views.Summary.class, ExpenseGroupView.WithGruopDetails.class})
     @NotBlank(message = "Title cannot be empty")
     @Size(max = 100, message = "Title must be ≤ 100 characters")
     private String title;
@@ -50,7 +42,6 @@ public class Group {
     @Builder.Default
     private boolean setteled = true;
 
-    @JsonView(Views.WithUserIds.class)
     @ManyToMany
     @JoinTable(
             name = "user_group",

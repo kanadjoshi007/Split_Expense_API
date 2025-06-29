@@ -1,21 +1,16 @@
 package com.example.split.expense.controllers;
 
-import com.example.split.expense.dtos.ExpenseRequestDto;
+import com.example.split.expense.dtos.expense.ExpenseCreateRequestDTO;
 import com.example.split.expense.dtos.ResponseDTO;
 import com.example.split.expense.entities.Expense;
-import com.example.split.expense.entities.Group;
+import com.example.split.expense.mappers.ExpenseMapper;
 import com.example.split.expense.services.ExpenseService;
-import com.example.split.expense.services.GroupService;
-import com.example.split.expense.views.Views;
-import com.fasterxml.jackson.annotation.JsonView;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,10 +23,11 @@ import java.util.Set;
 public class ExpenseController {
 
     private final ExpenseService expenseService;
+    private final ExpenseMapper expenseMapper;
 
     @PostMapping("/group/expense/add")
     @PreAuthorize("@groupService.isMember(#expenseRequestDto.groupId)")
-    public ResponseDTO createExpense(@Valid @RequestBody ExpenseRequestDto expenseRequestDto) {
+    public ResponseDTO createExpense(@Valid @RequestBody ExpenseCreateRequestDTO expenseRequestDto) {
 
         expenseService.createExpense(expenseRequestDto);
         return ResponseDTO.success("Expense created successfully", HttpStatus.CREATED);
@@ -51,12 +47,12 @@ public class ExpenseController {
     public ResponseDTO<?> getExpense(@PathVariable Long id) {
 
         Expense expense = expenseService.getExpense(id);
-        return ResponseDTO.success("Expense is fetched successfully !", "Expense", expense, HttpStatus.OK);
+        return ResponseDTO.success("Expense is fetched successfully !", "Expense", expenseMapper.toDto(expense), HttpStatus.OK);
     }
 
     @PatchMapping("/group/expense/{id}")
-//    @PreAuthorize("@expenseService.isOwner(#id) or hasRole('ADMIN') or @groupService.isGroupOwner(#expenseRequestDto.groupId)")
-    public ResponseDTO<?> updateExpense(@RequestBody ExpenseRequestDto expenseRequestDto, @PathVariable Long id) {
+    @PreAuthorize("@expenseService.isOwner(#id) or hasRole('ADMIN') or @groupService.isGroupOwner(#expenseRequestDto.groupId)")
+    public ResponseDTO<?> updateExpense(@RequestBody ExpenseCreateRequestDTO expenseRequestDto, @PathVariable Long id) {
 
         Set<String> unChangedFields = expenseService.updateExpense(expenseRequestDto, id);
         String message;
