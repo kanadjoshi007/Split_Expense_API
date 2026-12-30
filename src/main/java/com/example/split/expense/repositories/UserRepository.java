@@ -22,5 +22,5 @@ public interface UserRepository extends JpaRepository<User, Long> {
     int deleteUserById(@Param("id") Long id);
 
     @Query("SELECT DISTINCT u FROM User u LEFT JOIN FETCH u.friends WHERE u.id = :userId")
-    User findUserWithFriends(@Param("id") Long userId);
+    User findUserWithFriends(@Param("userId") Long userId);
 }

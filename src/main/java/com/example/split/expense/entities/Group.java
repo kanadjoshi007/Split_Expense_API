@@ -53,7 +53,9 @@ public class Group {
 
     @ToString.Include
     @NotNull
-    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    // Many groups can belong to one owner. No cascade: deleting a group must not delete its owner.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "group_owner_id", nullable = false)
     private User groupOwner;
 
     @OneToMany(mappedBy = "group",cascade = CascadeType.ALL,orphanRemoval = true)

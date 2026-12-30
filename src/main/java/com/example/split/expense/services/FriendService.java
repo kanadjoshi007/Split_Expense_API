@@ -6,6 +6,7 @@ import com.example.split.expense.entities.User;
 import com.example.split.expense.enums.Role;
 import com.example.split.expense.helper.Utils;
 import com.example.split.expense.repositories.GroupRepository;
+import com.example.split.expense.repositories.RefreshTokenRepository;
 import com.example.split.expense.repositories.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
@@ -31,6 +32,7 @@ public class FriendService {
     private final UserRepository userRepository;
     private final JwtService jwtService;
     private final GroupRepository groupRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
     private static final Logger log = LoggerFactory.getLogger(FriendService.class);
 
     public Long getCurrentUserId() {
@@ -136,6 +138,13 @@ public class FriendService {
             updateGroup.add(group);
         }
         groupRepository.saveAll(updateGroup);
+
+        // Remove the rows that point to this user, otherwise the database refuses the delete
+        user.getFriends().clear();
+        user.getFriendOf().forEach(other -> other.getFriends().remove(user));
+        userRepository.flush();
+        refreshTokenRepository.deleteByUserId(id);
+
         int deleted = userRepository.deleteUserById(id);
 
         if (deleted == 0) {

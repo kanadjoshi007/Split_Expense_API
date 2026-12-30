@@ -8,13 +8,13 @@ public enum Role {
             Set.of(
                     "profile:read", "profile:update",
                     "group:read", "expense:read",
-                    "expense:manage", "friend:manage"
+                    "expense:manage", "friend:manage", "friend:read"
             )
     ),
     ROLE_ADMIN("ADMIN",
             Set.of(
                     "group:manage", "expense:manage",
-                    "user:manage", "friend:manage"
+                    "user:manage", "friend:manage", "friend:read"
             )
     );
 

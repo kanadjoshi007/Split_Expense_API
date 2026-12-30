@@ -71,7 +71,7 @@ public class UserController {
 
     @DeleteMapping("/{userId}")
     @PreAuthorize("hasRole('ADMIN') or #id == @friendService.getCurrentUserId()")
-    public ResponseDTO<?> deleteUser(@PathVariable("id") @Min(1) Long id) {
+    public ResponseDTO<?> deleteUser(@PathVariable("userId") @Min(1) Long id) {
         friendService.deleteUser(id);
         return ResponseDTO.success("User deleted Successfully", HttpStatus.NO_CONTENT);
     }

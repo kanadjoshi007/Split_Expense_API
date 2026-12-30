@@ -46,10 +46,10 @@ public class ExpenseService {
             Settlement settlementForAddAmount = settlementRepository.findByFromUserAndToUser(fromUser.getId(), toUser.getId(), group.getId());
 
             if (settlementForReduceSettlement != null) {
-                if (settlementForReduceSettlement.getAmount().equals(amount)) {
+                if (settlementForReduceSettlement.getAmount().compareTo(amount) == 0) {
                     settlementForReduceSettlement.getGroup().getSettlements().remove(settlementForReduceSettlement);
                     settlementRepository.delete(settlementForReduceSettlement);
-                    return false;
+                    return true; // the two debts cancel out, so no new settlement is needed
                 } else {
                     if (settlementForReduceSettlement.getAmount().compareTo(amount) > 0) {
                         settlementForReduceSettlement.setAmount(settlementForReduceSettlement.getAmount().subtract(amount));
@@ -133,8 +133,8 @@ public class ExpenseService {
                 settlements.add(
                         new Settlement(
                                 group,
-                                expenseOwner,
                                 expenseUser,
+                                expenseOwner,
                                 averageAmount
                         )
                 );
@@ -142,7 +142,8 @@ public class ExpenseService {
         } else {
             Set<User> expenseUsers = Set.copyOf(userRepository.findAllById(expenseRequestDto.getExpenseUserIds()));
 
-            expenseUsers
+            expenseUsers.stream()
+                    .filter(user -> !user.equals(expenseOwner)) // the payer does not owe their own share
                     .forEach(user ->
                     {
                         if (!settlementNeeded(group, user, expenseOwner, averageAmount, ExpenseType.EXPENSE_TYPE)) {
@@ -306,6 +307,9 @@ public class ExpenseService {
         // Handle remaining new users
         Set<User> newUsers = Set.copyOf(userRepository.findAllById(newUserIds));
         for (User newUser : newUsers) {
+            if (newUser.equals(expenseOwner)) {
+                continue; // the payer does not owe their own share
+            }
             if (!settlementNeeded(group, newUser, expenseOwner, averageAmount, expense.getType())) {
                 updatedSettlements.add(new Settlement(group, newUser, expenseOwner, averageAmount));
             }
@@ -344,30 +348,19 @@ public class ExpenseService {
         Expense expense = expenseRepository.findById(expenseId)
                 .orElseThrow(() -> new EntityNotFoundException("Expense not found"));
         Group group = expense.getGroup();
-        BigDecimal perUserOldAmount = expense.getAmount();
-        Set<Long> expenseUsersIds = expense.getUsers().stream().map(User::getId).collect(Collectors.toSet());
         User expenseOwner = expense.getExpenseOwner();
+        BigDecimal perUserAmount = expense.getAmount()
+                .divide(BigDecimal.valueOf(expense.getUsers().size()), 2, RoundingMode.HALF_UP);
+
         expenseOwner.setCurrentBalance(expenseOwner.getCurrentBalance().add(expense.getAmount()));
 
-        for (Iterator<Settlement> iterator = group.getSettlements().iterator(); iterator.hasNext(); ) {
-            Settlement settlement = iterator.next();
-
-            // Remove amount of old expense
-            System.out.println("Expense userIds : " + expenseUsersIds);
-            if (expenseUsersIds.contains(settlement.getFromUser().getId()) && settlement.getToUser().equals(expenseOwner)) {
-                // Subtract old amount
-                System.out.println("substract amount to : " + settlement.getAmount() + " - " + (perUserOldAmount) + " for user : " + settlement.getFromUser().getId());
-
-                if (settlement.getAmount().compareTo(perUserOldAmount) > 0) {
-                    settlement.setAmount(settlement.getAmount().subtract(perUserOldAmount));
-
-                } else {
-                    settlement.setAmount(perUserOldAmount.subtract(settlement.getAmount()));
-                }
-
-                if (settlement.getAmount().compareTo(BigDecimal.ZERO) == 0) {
-                    iterator.remove(); // remove if zero
-                }
+        // Undo each person's share by adding the opposite debt: the owner owes the user.
+        for (User user : expense.getUsers()) {
+            if (user.equals(expenseOwner)) {
+                continue;
+            }
+            if (!settlementNeeded(group, expenseOwner, user, perUserAmount, ExpenseType.EXPENSE_TYPE)) {
+                group.getSettlements().add(new Settlement(group, expenseOwner, user, perUserAmount));
             }
         }
         groupRepository.save(group);

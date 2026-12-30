@@ -55,6 +55,7 @@ public class User implements UserDetails {
     @Column(unique = true)
     private String email;
 
+    @JsonIgnore // never send the password hash in a response
     @NotBlank(message = "Password cannot be blank")
     private String password;
 
@@ -90,6 +91,7 @@ public class User implements UserDetails {
     @JsonIgnore
     private Set<User> friendOf = new HashSet<>();
 
+    @JsonIgnore
     @Column(name = "reset_password_token")
     private String resetPasswordToken;
 
@@ -106,9 +108,12 @@ public class User implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return this.role.getPermissions().stream()
+        Set<GrantedAuthority> authorities = this.role.getPermissions().stream()
                 .map(SimpleGrantedAuthority::new)
                 .collect(Collectors.toSet());
+        // hasRole('ADMIN') looks for the authority "ROLE_ADMIN"
+        authorities.add(new SimpleGrantedAuthority(this.role.name()));
+        return authorities;
     }
 
     @Override
